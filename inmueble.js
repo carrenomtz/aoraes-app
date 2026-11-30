@@ -896,7 +896,7 @@ function inmuebleBlock(rec){
           :inmuebleOptionCard('refiB','Badenia · '+inmuebleEstNombre(inm.refi.b),inm.refi.b,'Ahorro en paralelo hasta la fecha de refinanciación.',inm.refi.importeOriginal))+
       '</div>'+
       '<div id="inm-results-wrap">'+(comb?inmuebleFinLine(inm):'')+inmuebleRefiResultsHTML(inm.refi,false,inm)+'</div>'
-    : inmuebleTopFieldsHTML(inm)+
+    : '<div class="inm-paso"><b>①</b> La vivienda</div>'+inmuebleTopFieldsHTML(inm)+'<div class="inm-paso"><b>②</b> Bauspar frente al banco</div>'+
       '<div class="inm-cmp-wrap inm-simple-only"><span class="inm-cmp-lab">Opción de Bausparvertrag</span></div>'+inmuebleStrategyToggle(inm.estrategia,[
         {key:'a',label:inmuebleEstNombre(inm.a)},
         {key:'b',label:inmuebleEstNombre(inm.b)}
@@ -908,7 +908,7 @@ function inmuebleBlock(rec){
           :inmuebleOptionCard('b','Bausparvertrag · '+inmuebleEstNombre(inm.b),inm.b,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm)))+
         inmuebleOptionCard('banco','Banco directo',inm.banco,'Sin fase de ahorro: se financia el 100% desde el inicio. En la práctica alemana el tipo solo suele fijarse (Zinsbindung) durante parte del plazo, no todo — ver aviso más abajo.',undefined,inm)+
       '</div>'+
-      '<div id="inm-results-wrap">'+inmuebleFinLine(inm)+inmuebleResultsHTML(inmuebleFin(inm),inm)+'</div>';
+      '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleFinLine(inm)+inmuebleResultsHTML(inmuebleFin(inm),inm)+'</div>';
   return ('<div class="ws-card '+(_inmAdv?'inm-adv-mode':'inm-simple')+'"><h3>Proyecto inmobiliario</h3>'+
     '<div class="inm-toprow">'+inmuebleModeToggle(inmuebleModoClave(inm))+'<div class="inm-actions"><button type="button" class="ws-cta inm-print" id="inm-pres-btn">🎬 Presentación</button><button type="button" class="ws-cta ghost inm-print" id="inm-print-btn">🖨 Imprimir informe</button><button type="button" class="ws-cta ghost inm-print inm-adv-btn" id="inm-adv-btn" aria-pressed="'+(_inmAdv?'true':'false')+'"><span class="inm-lab-open">⚙ Opciones avanzadas</span><span class="inm-lab-close">✕ Ocultar opciones avanzadas</span></button></div></div>'+
     '<p class="ws-lead inm-simple-only"><span>'+(inm.modo==='refi'?(inm.refi.compraNueva?'Escribe el precio y el tipo del banco: el resto se calcula solo.':'Cuéntanos del crédito actual y el tipo del banco: el resto se calcula solo.'):'Escribe el precio, el plazo y el tipo del banco, y el ahorro mensual: el resto se calcula solo.')+'</span> <span>Para ajustar fechas, pagos o amortización extra, pulsa «Opciones avanzadas».</span></p>'+
