@@ -596,6 +596,51 @@ function inmuebleRoadmapComprarHTML(precio,rEst,rk,estCfg,puente,zMeses,ptsBanco
     '<div class="inm-rm-fila inm-rm-banco"><span class="inm-rm-lab">Banco directo</span><ol class="inm-rm-pasos">'+b+'</ol></div>'+dif+
     '<p class="inm-curve-note"><span>Cada camino tiene su propia cuota: el Bausparvertrag pide más al mes al principio y termina antes.</span>'+((zMeses>0&&zMeses<finB&&!renov)?' <span>* Supone que el banco mantiene el mismo tipo tras el tipo fijo.</span>':'')+' <span>Cálculo orientativo: no es una oferta.</span></p></div>';
 }
+// Etapa 4 — «Cómo funciona»: los cuatro momentos del camino elegido. No calcula nada nuevo: usa las cifras de inmuebleResultsHTML (P).
+// Si falta un dato, el momento no muestra cifra inventada; el momento de la asignación lleva siempre su aviso de fecha estimada.
+function inmuebleMomentosHTML(P){
+  var r=P.rEst, rk=P.rk, precio=P.precio, puente=P.puente||0;
+  if(!(precio>0)||!r||!(r.mesesAhorro>0)||r.noAmortiza||(rk&&rk.noAmortiza)) return '';
+  var hoy=(puente>0), conAhorro=(r.cuotaAhorro>0), extra=P.rL?(P.rLc||0):0;
+  var finE=Math.max(inmuebleMesesDesdeHoy(r,0),P.rL?inmuebleMesesDesdeHoy(P.rL,0):0);
+  var cuotaPre=(r.cuotaPrestamo||0)+extra;
+  function mom(n,fase,ico,tit,cuerpo){
+    return '<li class="inm-mom" style="--c:var(--fase-'+fase+')"><span class="inm-mom-n">'+n+'</span><span class="inm-mom-ico" aria-hidden="true">'+ico+'</span><b class="inm-mom-tit">'+tit+'</b>'+cuerpo+'</li>';
+  }
+  function band(fase,txt,val){ return '<div class="inm-mom-band" style="--c:var(--fase-'+fase+')"><span>'+txt+'</span> <b>'+val+'</b></div>'; }
+  var prestamo='<p>'+(r.capitalPrestamo>0?'<span>Cuota de</span> <b>'+eur(cuotaPre)+'/mes</b> <span>durante</span> <b>'+inmuebleAniosUnos(r.mesesPrestamo)+'</b>.':'')+'</p>';
+  var pagada='<p><span>Vivienda pagada:</span> <b>'+inmuebleMesAnio(finE)+'</b></p>';
+  var m1,m2,m3,m4;
+  if(hoy){
+    var puMes=puente/r.mesesAhorro;
+    m1=mom(1,'puente','🔑','Hoy compras tu vivienda',
+      '<p>Una financiación inicial te da el dinero para la compra.</p>'+
+      '<p class="inm-mom-aviso">Sujeto a aprobación del crédito y garantías.</p>'+
+      '<p><span>Precio:</span> <b>'+eur(precio)+'</b>'+(r.aportacionInicial>0?' <span>· Aportación inicial:</span> <b>'+eur(r.aportacionInicial)+'</b>':'')+'</p>');
+    m2=mom(2,'puente','🐷','Mientras vives en ella, construyes tu ahorro',
+      band('puente','Intereses del puente',eur(puMes)+'/mes')+
+      (conAhorro
+        ? band('ahorro','Ahorro en tu Bauspar',eur(r.cuotaAhorro)+'/mes')+'<div class="inm-mom-total"><span>Total al mes</span> <b>'+eur(r.cuotaAhorro+puMes)+'/mes</b></div>'
+        : '<p>Solo intereses: aquí no ahorras cada mes.</p>')+
+      '<p><span>Durante</span> <b>'+inmuebleAnios(r.mesesAhorro)+'</b>.</p>');
+    m3=mom(3,'prestamo','★','Tu contrato llega a la asignación',
+      '<p>Cuando se cumplen las condiciones, el Bauspar sustituye al puente.</p>'+
+      '<p><span>Fecha estimada:</span> <b>'+inmuebleMesAnio(r.mesesAhorro)+'</b></p>'+
+      '<p class="inm-mom-aviso">Fecha estimada. La asignación no está garantizada.</p>');
+    m4=mom(4,'prestamo','📉','Pagas tu préstamo hasta terminar',prestamo+pagada);
+  } else {
+    m1=mom(1,'ahorro','🐷','Ahorras cada mes',
+      band('ahorro','Tu ahorro cada mes',eur(r.cuotaAhorro)+'/mes')+
+      '<p><span>Durante</span> <b>'+inmuebleAnios(r.mesesAhorro)+'</b>.</p>');
+    m2=mom(2,'prestamo','★','Llega la asignación',
+      '<p><span>Fecha estimada:</span> <b>'+inmuebleMesAnio(r.mesesAhorro)+'</b></p>'+
+      '<p><span>Ahorro reunido:</span> <b>'+eur(r.objetivoAhorro)+'</b></p>'+
+      '<p class="inm-mom-aviso">Fecha estimada. La asignación no está garantizada.</p>');
+    m3=mom(3,'prestamo','🏠','Compras tu vivienda','<p><span>Préstamo Bauspar:</span> <b>'+eur(r.capitalPrestamo)+'</b></p>');
+    m4=mom(4,'prestamo','📉','Pagas tu préstamo hasta terminar',prestamo+pagada);
+  }
+  return '<div class="inm-momentos"><h5 class="inm-mom-head">Cómo funciona, en cuatro momentos</h5><ol class="inm-mom-list">'+m1+m2+m3+m4+'</ol></div>';
+}
 // Suma dos curvas de deuda (Bausparvertrag + préstamo bancario para el resto) en una sola, mes a mes.
 function inmuebleSumarCurvas(a,b){
   if(!b) return a;
@@ -714,7 +759,7 @@ function inmuebleResultsHTML(precio,inm,asParts){
           (puente>0?'<div class="inm-res-line save inm-detalle"><span>'+(difPuente>=0?'Menos intereses y comisiones que el banco si compras hoy':'Más intereses y comisiones que el banco si compras hoy')+'</span><b'+(difPuente>=0?' class="inm-ahorro"':'')+'>'+eur(Math.abs(difPuente))+'</b></div>':'')
         :'<div class="inm-res-line inm-eff-hint"><span>Comparación en euros no disponible: los pagos mensuales de ambas opciones son distintos. Pulsa «Mismo pago mensual» para compararlas en igualdad.</span></div>'):'')+
       (!isBanco&&rEst.mesesAhorro>0&&!inmuebleRequierePuente(inm)?'<div class="inm-res-line inm-eff-hint inm-detalle"><span>Compra futura: se ahorra antes de comprar, así que no hay financiación puente. Hasta entonces no eres propietario.</span></div>':'')+
-      (!isBanco&&puente>0&&!(estCfg.interesPuente>0)?'<div class="inm-res-warn"><span>El préstamo puente se está calculando con el tipo del banco. La Bausparkasse lo suele dar a su propio tipo, normalmente más bajo: escríbelo en «Interés del préstamo puente» para no inflar el coste.</span></div>':'')+
+      (!isBanco&&puente>0&&!(estCfg.interesPuente>0)?'<div class="inm-res-warn"><span>El préstamo puente se calcula de momento con el tipo del banco. Puede tener un interés distinto: consulta el tipo que aplica a tu operación y escríbelo en «Interés del préstamo puente».</span></div>':'')+
       (!isBanco&&puente>0?'<div class="inm-res-line inm-eff-hint"><span>* Hipótesis: para comprar hoy, la Bausparkasse adelanta el importe del contrato y solo se pagan intereses hasta la asignación: prefinanciación mientras se reúne el ahorro mínimo y crédito intermedio desde ahí.</span> <span>Su tipo fijo puede terminar antes de la asignación, y durante ese tipo fijo no se puede amortizar antes sin indemnización.</span> <span>La fecha de asignación es una estimación, no está garantizada.</span></div>':'')+
       inmuebleTimeRow(isBanco?r:rEstV,maxMeses,isBanco)+
       inmuebleCertRow(r,inm.banco.zinsbindung,isBanco)+
@@ -742,7 +787,7 @@ function inmuebleResultsHTML(precio,inm,asParts){
   var curva=curvaHead+hitosH+'</div>', curvaSolo=curvaHead+'</div>', hitosCard=hitosH?('<div class="inm-curve-card">'+hitosH+'</div>'):'';
   var roadmap=inmuebleRoadmapComprarHTML(precio,rEst,rk,estCfg,puente,zMb,ptsBanco,{bsum:bsum,rL:rL,L:Lresto,renov:renov,ptsEst:ptsEst});
   var parts={roadmap:roadmap,frase:inmuebleFraseComprar(rEst,rk,igual,inm.pagoIgual>0,puente,{cuota:rLc,interes:rLint}),capacidad:inmuebleCapacidadHTML(inm,precio,[['Banco directo',rk.cuotaPrestamo],(puente>0&&rEst.mesesAhorro>0)?['Bausparvertrag · ahorro + puente'+(rL?' + banco':''),rEst.cuotaAhorro+puente/rEst.mesesAhorro+rLc]:['Bausparvertrag · ahorro'+(rL?' + banco':''),rEst.cuotaAhorro+rLc],['Bausparvertrag · préstamo'+(rL?' + banco':''),rEst.cuotaPrestamo+rLc]],rk.cuotaPrestamo),curva:curva,curvaSolo:curvaSolo,hitos:hitosCard,
-    cards:'<div class="inm-results">'+row(estTitle,rEst,false)+row(bancoTitle,rk,true)+'</div>',rEst:rEst,rk:rk,estCfg:estCfg};
+    cards:'<div class="inm-results">'+row(estTitle,rEst,false)+row(bancoTitle,rk,true)+'</div>',rEst:rEst,rk:rk,estCfg:estCfg,precio:precio,puente:puente,bsum:bsum,rL:rL,rLc:rLc};
   return asParts?parts:(parts.frase+parts.roadmap+parts.capacidad+parts.curva+parts.cards);
 }
 
@@ -944,7 +989,7 @@ function inmuebleBlock(rec){
           :inmuebleOptionCard('b','Bausparvertrag · '+inmuebleEstNombre(inm.b),inm.b,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm)))+
         inmuebleOptionCard('banco','Banco directo',inm.banco,'Sin fase de ahorro: se financia el 100% desde el inicio. En la práctica alemana el tipo solo suele fijarse (Zinsbindung) durante parte del plazo, no todo — ver aviso más abajo.',undefined,inm)+
       '</div>'+
-      '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleFinLine(inm)+(function(){ var h=inmuebleResultsHTML(inmuebleFin(inm),inm); return inmuebleFraseResultadoHTML()+h; })()+'</div>';
+      '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleFinLine(inm)+(function(){ var fin=inmuebleFin(inm), P=inmuebleResultsHTML(fin,inm,true); return inmuebleFraseResultadoHTML()+inmuebleMomentosHTML(P)+inmuebleResultsHTML(fin,inm); })()+'</div>';
   return ('<div class="ws-card '+(_inmAdv?'inm-adv-mode':'inm-simple')+'"><h3>Proyecto inmobiliario</h3>'+
     '<div class="inm-toprow">'+inmuebleModeToggle(inmuebleModoClave(inm))+'<div class="inm-actions"><button type="button" class="ws-cta inm-print" id="inm-pres-btn">🎬 Presentación</button><button type="button" class="ws-cta ghost inm-print" id="inm-print-btn">🖨 Imprimir informe</button><button type="button" class="ws-cta ghost inm-print inm-adv-btn" id="inm-adv-btn" aria-pressed="'+(_inmAdv?'true':'false')+'"><span class="inm-lab-open">⚙ Opciones avanzadas</span><span class="inm-lab-close">✕ Ocultar opciones avanzadas</span></button></div></div>'+
     '<p class="ws-lead inm-simple-only"><span>'+(inm.modo==='refi'?(inm.refi.compraNueva?'Escribe el precio y el tipo del banco: el resto se calcula solo.':'Cuéntanos del crédito actual y el tipo del banco: el resto se calcula solo.'):'Escribe el precio, el plazo y el tipo del banco, y el ahorro mensual: el resto se calcula solo.')+'</span> <span>Para ajustar fechas, pagos o amortización extra, pulsa «Opciones avanzadas».</span></p>'+

@@ -1091,6 +1091,25 @@
 .inm-paso{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font:600 18px/1.2 "Playfair Display",serif;color:#1B2A44}
 .inm-paso b{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#C9A227;color:#1B2A44;font:700 14px/1 Inter,sans-serif;flex:none}
 
+/* Colores de fase (etapa 1): solo se añaden; la paleta de marca no cambia */
+:root{--fase-puente:#52758B;--fase-ahorro:#C5A46B;--fase-prestamo:#789483;--fase-banco:#1B2A44}
+
+/* Cómo funciona: cuatro momentos (etapa 4) */
+.inm-momentos{margin:12px 0}
+.inm-mom-head{font:600 18px/1.2 "Playfair Display",serif;margin:0 0 10px;color:#1B2A44}
+.inm-mom-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.inm-mom{border-top:4px solid var(--c);border-radius:10px;background:#FBF7EE;padding:12px;display:flex;flex-direction:column;gap:6px;font:14px/1.45 Inter,sans-serif;color:#1B2A44;min-width:0}
+.inm-mom p{margin:0}
+.inm-mom-n{font:700 12px/1 Inter,sans-serif;color:#7d611c}
+.inm-mom-ico{font-size:20px;line-height:1}
+.inm-mom-tit{font:600 15px/1.25 "Playfair Display",serif}
+.inm-mom b.inm-mom-tit{white-space:normal}
+.inm-mom-band{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-left:4px solid var(--c);background:#fff;border-radius:6px;padding:6px 8px}
+.inm-mom-band b,.inm-mom b{white-space:nowrap}
+.inm-mom-total{display:flex;justify-content:space-between;gap:8px;font-weight:700;border-top:1px solid #E6DCC3;padding-top:6px}
+.inm-mom-aviso{font-size:12px;color:#6b5a2c}
+@media (max-width:720px){.inm-mom-list{grid-template-columns:1fr}}
+
 /* Frase grande del resultado (paso ③) */
 .inm-frase{margin:6px 0 12px;padding:12px 16px;border-left:4px solid #C9A227;background:#FBF7EE;border-radius:6px;font:500 18px/1.4 Inter,sans-serif;color:#1B2A44}
 .inm-frase b{font-weight:700}
@@ -1103,7 +1122,8 @@
 .inm-cam{border:1px solid #E6DCC3;border-radius:12px;padding:14px;background:#FBF7EE;font:14px/1.45 Inter,sans-serif;color:#1B2A44;display:flex;flex-direction:column;gap:6px}
 .inm-cam h5{font:600 17px/1.25 "Playfair Display",serif;margin:0 0 4px}
 .inm-cam p{margin:0}
-.inm-cam-b{border-color:#C9A227;border-width:2px}
+.inm-cam-a{border-top:4px solid var(--fase-ahorro)}
+.inm-cam-b{border:2px solid var(--fase-puente)}
 .inm-cam-q{font-weight:600;margin-top:4px!important}
 .inm-cam button{margin-top:4px;padding:8px 10px;border:1px solid #1B2A44;border-radius:999px;background:#fff;color:#1B2A44;font:600 13px Inter,sans-serif;cursor:pointer}
 .inm-cam button:hover{background:#1B2A44;color:#FBF7EE}

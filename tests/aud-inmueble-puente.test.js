@@ -129,8 +129,8 @@ test('Puente: aviso si se usa el tipo del banco; con el tipo de la caja baja el 
   const n=h=>+h.cards.match(/Intereses y comisiones \(puente incluido\)\*<\/span><b>([\d.]+)/)[1].replace(/\./g,'');
   const a=renderCfg(c,"inm.precio=200000; inm.gastosPct=10; inm.capitalPropio=40000; inm.banco.interesPrestamo=4");
   const b=renderCfg(c,"inm.precio=200000; inm.gastosPct=10; inm.capitalPropio=40000; inm.banco.interesPrestamo=4; inm.a.interesPuente=1.7");
-  assert.match(a.cards,/se está calculando con el tipo del banco/);
-  assert.doesNotMatch(b.cards,/se está calculando con el tipo del banco/);
+  assert.match(a.cards,/se calcula de momento con el tipo del banco/);
+  assert.doesNotMatch(b.cards,/se calcula de momento con el tipo del banco/);
   assert.match(b.cards,/prefinanciación mientras se reúne el ahorro mínimo/);
   // 180.000 € al 1,70 % durante 43 meses ≈ 10.965 € de puente, frente a 25.800 € al 4 %
   assert.ok(n(a)-n(b)>14000,`${n(a)} vs ${n(b)}`);
