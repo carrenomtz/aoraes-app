@@ -6,6 +6,7 @@
 var inmSaveTimer=null;
 
 function inmuebleOptField(opt,key,label,val,step,suffix,extra,ayuda){
+  ayuda=ayuda||(typeof AYUDA_CAMPO!=='undefined'?AYUDA_CAMPO[key]:'');
   return '<label class="inm-f"><span>'+esc(label)+(ayuda?ayudaIcono(ayuda):'')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+opt+'" data-inm-field="'+key+'" value="'+val+'" step="'+step+'" '+(extra||'')+'><span class="inm-suf">'+suffix+'</span></span></label>';
 }
 
@@ -58,22 +59,22 @@ function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
   if(opt==='refiA'||opt==='refiB'){
     // El ritmo de ahorro mensual es de lo primero que el cliente quiere ajustar (puede no llegar a la cuota calculada y
     // compensarlo con Sondertilgung), así que va visible también en modo simple.
-    basic+=inmuebleOptField(opt,'pagoAhorro','Ahorro mensual del cliente hasta refinanciar (déjalo en cero y se calcula solo)',cfg.pagoAhorro||0,'50','€/mes','min="0"');
-    basic+=inmuebleOptField(opt,'aportacionInicial','Aportación inicial al firmar (opcional; cero = ninguna)',cfg.aportacionInicial||0,'1000','€','min="0"');
-    advanced+=inmuebleOptField(opt,'pagoPrestamo','Pago mensual del préstamo (0 = calculado; fija el plazo)',cfg.pagoPrestamo||0,'50','€/mes','min="0"');
+    basic+=inmuebleOptField(opt,'pagoAhorro','Ahorro al mes hasta refinanciar',cfg.pagoAhorro||0,'50','€/mes','min="0"');
+    basic+=inmuebleOptField(opt,'aportacionInicial','Pago inicial (opcional)',cfg.aportacionInicial||0,'1000','€','min="0"');
+    advanced+=inmuebleOptField(opt,'pagoPrestamo','Cuota al mes (automática si está a cero)',cfg.pagoPrestamo||0,'50','€/mes','min="0"');
   }
   if(withAnios){
-    basic+=inmuebleOptField(opt,'pagoAhorro','Ahorro mensual del cliente (déjalo en cero y se calcula solo)',cfg.pagoAhorro||0,'50','€/mes','min="0"');
+    basic+=inmuebleOptField(opt,'pagoAhorro','Ahorro al mes',cfg.pagoAhorro||0,'50','€/mes','min="0"');
     var bsCard=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0), ahorroTarifa=Math.round(bsCard*0.004);
     var escBtns=[['ahorrar','Ahorrar y esperar'],['intermedio','Crédito intermedio'],['financiado','Con el ahorro financiado'],['comprar','Comprar pronto']].map(function(x){ return '<button type="button" data-inm-escenario="'+x[0]+'" data-inm-bsum="'+bsCard+'">'+x[1]+'</button>'; }).join('');
-    basic+='<div class="inm-escenarios"><span class="inm-escenarios-tit">Escenario (pon la tarifa por defecto: 4 ‰ de ahorro, puente al 3 %)</span><div class="inm-quick">'+escBtns+'</div>'+
+    basic+='<div class="inm-escenarios"><span class="inm-escenarios-tit">¿Cuál es el caso de tu cliente?'+ayudaIcono('escenarios')+'</span><div class="inm-quick">'+escBtns+'</div>'+
       '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
     if(ahorroTarifa>0) basic+='<div class="inm-quick"><button type="button" data-inm-quickfield="pagoAhorro" data-inm-quickval="'+ahorroTarifa+'"><span>Ahorro habitual de la tarifa</span> <b>'+eur(ahorroTarifa)+'/mes</b></button></div>'+
       '<p class="inm-eff-note"><span>Con el ahorro habitual de la tarifa (unos cuatro por mil del contrato al mes), la asignación suele tardar unos ocho o nueve años. El mínimo de unos tres años y medio exige ahorrar mucho más o ingresar casi todo de golpe.</span></p>';
-    basic+=inmuebleOptField(opt,'aportacionInicial','Aportación inicial al firmar (opcional; cero = ninguna)',cfg.aportacionInicial||0,'1000','€','min="0"');
-    basic+=inmuebleOptField(opt,'interesPuente','Interés del préstamo puente de la Bausparkasse (pídelo a Badenia; cero = se usa el del banco)',cfg.interesPuente||0,'0.01','%','min="0" max="20"');
-    basic+=inmuebleOptField(opt,'bausparsumme','Importe del Bausparvertrag (cero = toda la financiación; el resto lo pone el banco)',cfg.bausparsumme||0,'5000','€','min="0"');
-    advanced+=inmuebleOptField(opt,'pagoPrestamo','Pago mensual del préstamo (0 = calculado; fija el plazo)',cfg.pagoPrestamo||0,'50','€/mes','min="0"');
+    basic+=inmuebleOptField(opt,'aportacionInicial','Pago inicial (opcional)',cfg.aportacionInicial||0,'1000','€','min="0"');
+    basic+=inmuebleOptField(opt,'interesPuente','Interés del préstamo puente',cfg.interesPuente||0,'0.01','%','min="0" max="20"');
+    basic+=inmuebleOptField(opt,'bausparsumme','Importe del contrato',cfg.bausparsumme||0,'5000','€','min="0"');
+    advanced+=inmuebleOptField(opt,'pagoPrestamo','Cuota al mes (automática si está a cero)',cfg.pagoPrestamo||0,'50','€/mes','min="0"');
   }
   if(withAhorro){
     basic+='<div class="inm-adv">'+inmuebleOptField(opt,'pct','% ahorrado',cfg.pct,'1','%','min="0" max="100"');
@@ -83,7 +84,7 @@ function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
     // que va aquí, no escondido. Por debajo se sigue guardando como Tilgungsbeitrag fijo en ‰;
     // ver bausparPlazoActual() y el manejador de data-inm-plazo más abajo.
     basic+='<label class="inm-f"><span>Plazo del préstamo</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+opt+'" data-inm-plazo="1" value="'+bausparPlazoActual(bausparsumme,cfg)+'" step="any" min="1" max="40"><span class="inm-suf">años</span></span></label></div>';
-    advanced+=inmuebleOptField(opt,'sonderAhorro','Pago extra anual durante el ahorro (Sonderzahlung; 0 = ninguno)',cfg.sonderAhorro||0,'500','€/año','min="0"');
+    advanced+=inmuebleOptField(opt,'sonderAhorro','Pago extra al año (opcional)',cfg.sonderAhorro||0,'500','€/año','min="0"');
     advanced+=inmuebleOptField(opt,'interesAhorro','Interés del ahorro',cfg.interesAhorro,'0.01','%','min="0" max="20"');
     // Aviso: el Guthabenzins de un Bausparvertrag ronda el 0,05 %; más de 0,5 % suele ser el interés del préstamo escrito en el campo equivocado.
     advanced+='<div class="inm-warn inm-warn-ahorro"'+((cfg.interesAhorro>0.5)?'':' hidden')+'><span>Un interés del ahorro superior al 0,5 % es poco habitual en un Bausparvertrag.</span> <span>¿Lo has confundido con el interés del préstamo?</span><div class="inm-quick"><span>Valor habitual</span><button type="button" data-inm-quickfield="interesAhorro" data-inm-quickval="0.05">0,05 %</button></div></div>';
@@ -94,27 +95,27 @@ function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
     // Plazo y Zinsbindung del banco, a la vista: es lo primero que se ajusta con el cliente ("¿a 30 años?"). El plazo se guarda como la
     // Tilgung inicial equivalente (ver tilgungParaPlazo) y se mantiene al cambiar el interés mientras no se toque la Tilgung a mano.
     basic+='<label class="inm-f"><span>Plazo del préstamo</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+opt+'" data-inm-bankplazo="1" value="'+bancoPlazoActual(cfg)+'" step="any" min="5" max="40"><span class="inm-suf">años</span></span></label>';
-    basic+=inmuebleOptField(opt,'zinsbindung','Vigencia del tipo (Zinsbindung)',cfg.zinsbindung,'1','años','min="1" max="40"','zinsbindung');
-    if(opt==='banco') advanced+=inmuebleOptField(opt,'tipoRenovacion','Tipo supuesto al renovar, tras el tipo fijo (cero = el mismo)',cfg.tipoRenovacion||0,'0.1','%','min="0" max="20"');
+    basic+=inmuebleOptField(opt,'zinsbindung','Años con tipo fijo',cfg.zinsbindung,'1','años','min="1" max="40"','zinsbindung');
+    if(opt==='banco') advanced+=inmuebleOptField(opt,'tipoRenovacion','Interés después del tipo fijo',cfg.tipoRenovacion||0,'0.1','%','min="0" max="20"');
   }
-  basic+=inmuebleOptField(opt,'sondertilgung','Pago extra al año para terminar antes (opcional; cero = ninguno)',cfg.sondertilgung||0,'500','€/año','min="0"');
+  basic+=inmuebleOptField(opt,'sondertilgung','Pago extra al año para terminar antes (opcional)',cfg.sondertilgung||0,'500','€/año','min="0"');
   if(opt==='banco'&&inmCtx&&inmCtx.modo==='refi') basic+='';
   else if(opt==='banco'||opt==='refiBanco') basic+='<div class="inm-live" id="inm-live-'+opt+'"><!--INMLIVE--></div>';
   else basic+='<div class="inm-live inm-live-est"><!--INMLIVEEST--></div>';
   // La Tilgung/Tilgungsbeitrag salió de "Opciones avanzadas" a pedido explícito — el valor por
   // defecto (el mismo que ya traía cada campo) sigue usándose en el cálculo tal cual, solo que
   // ya no se ve ni se puede tocar desde aquí; confundía más de lo que ayudaba a explicar.
-  if(opt==='banco'||opt==='refiBanco') advanced+=inmuebleOptField(opt,'recargoST','Recargo de interés por la amortización extra (0 = ninguno; puntos porcentuales sobre el interés)',cfg.recargoST||0,'0.05','puntos','min="0" max="5"');
-  advanced+=inmuebleOptField(opt,'topeST','Tope anual de amortización extra (0 = sin tope)',cfg.topeST||0,'0.5','% del préstamo','min="0" max="100"');
+  if(opt==='banco'||opt==='refiBanco') advanced+=inmuebleOptField(opt,'recargoST','Recargo por pagos extra',cfg.recargoST||0,'0.05','puntos','min="0" max="5"');
+  advanced+=inmuebleOptField(opt,'topeST','Límite de pagos extra',cfg.topeST||0,'0.5','% del préstamo','min="0" max="100"');
   advanced+=inmuebleOptField(opt,'comision','Comisión de apertura',cfg.comision,'0.1','%','min="0" max="10"');
   if((opt==='banco'&&!(inmCtx&&inmCtx.modo==='refi'))||opt==='refiBanco'){
-    advanced+='<label class="inm-f"><span>Valores de las líneas de la gráfica (€/mes en «Banco» y «Ahorro del Bauspar»; años en «Plazo del Bauspar»; separados por espacios; vacío = automáticos)</span><span class="inm-inp-wrap"><input type="text" class="inm-inp" id="inm-curva-tipos" inputmode="decimal" value="'+esc(((inmCtx&&inmCtx.curvaCuotas&&inmCtx.curvaCuotas[inmuebleCurvaModo(inmCtx)])||[]).map(function(x){ return String(x).replace('.',','); }).join('; '))+'" placeholder="automáticas"></span></label>';
+    advanced+='<label class="inm-f"><span>Líneas de la gráfica (opcional)</span><span class="inm-inp-wrap"><input type="text" class="inm-inp" id="inm-curva-tipos" inputmode="decimal" value="'+esc(((inmCtx&&inmCtx.curvaCuotas&&inmCtx.curvaCuotas[inmuebleCurvaModo(inmCtx)])||[]).map(function(x){ return String(x).replace('.',','); }).join('; '))+'" placeholder="automáticas"></span></label>';
   }
   if(opt==='banco'){
-    advanced+=inmuebleOptField(opt,'marcaAnios','Línea dorada del gráfico (años; 0 = ninguna)',cfg.marcaAnios==null?10:cfg.marcaAnios,'1','años','min="0" max="40"');
+    advanced+=inmuebleOptField(opt,'marcaAnios','Línea dorada (opcional)',cfg.marcaAnios==null?10:cfg.marcaAnios,'1','años','min="0" max="40"');
   }
   if(opt==='banco'||opt==='refiBanco'){
-    advanced+=inmuebleOptField(opt,'pagoPre','Pago mensual durante el tipo fijo (0 = calculado)',cfg.pagoPre||0,'50','€/mes','min="0"');
+    advanced+=inmuebleOptField(opt,'pagoPre','Cuota durante el tipo fijo (automática si está a cero)',cfg.pagoPre||0,'50','€/mes','min="0"');
   }
   return '<div class="inm-card" data-inm-card="'+opt+'"><h4>'+esc(title)+'</h4>'+(note?'<p class="inm-note inm-adv">'+esc(note)+'</p>':'')+basic+
     '<details class="inm-advanced inm-adv"><summary>Más opciones</summary>'+advanced+'</details></div>';
@@ -873,7 +874,7 @@ function inmuebleFondosHTML(inm){
 function inmuebleTopFieldsHTML(inm){
   return '<div class="inm-toprow inm-precio-row"><label class="inm-f inm-precio"><span>Precio del inmueble'+ayudaIcono('precio')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" id="inm-precio" value="'+inm.precio+'" step="1000" min="0"><span class="inm-suf">€</span></span></label>'+
       '<label class="inm-f inm-inicio"><span>Gastos de compra (% del precio · típico 7–12 %)'+(inmuebleGastosPartidas(inm)?' <em class="inm-eff-hint">· calculado del desglose</em>':'')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp'+(inmuebleGastosPartidas(inm)?' calc-ro':'')+'" id="inm-gastos" value="'+(inmuebleGastosPartidas(inm)?inmuebleGastosPctEfectivo(inm):(inm.gastosPct||0))+'"'+(inmuebleGastosPartidas(inm)?' readonly':'')+' step="0.5" min="0" max="30"><span class="inm-suf">%</span></span></label>'+
-      '<label class="inm-f inm-inicio"><span>Capital propio disponible'+ayudaIcono('capital')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp'+inmuebleCapitalClase(inm)+'" id="inm-capital"'+inmuebleCapitalTitulo(inm)+' value="'+(inm.capitalPropio||0)+'" step="1000" min="0"><span class="inm-suf">€</span></span></label></div>'+
+      '<label class="inm-f inm-inicio"><span>Dinero propio'+ayudaIcono('capital')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp'+inmuebleCapitalClase(inm)+'" id="inm-capital"'+inmuebleCapitalTitulo(inm)+' value="'+(inm.capitalPropio||0)+'" step="1000" min="0"><span class="inm-suf">€</span></span></label></div>'+
       '<div class="inm-toprow inm-adv"><label class="inm-f inm-inicio"><span>Ingreso neto mensual del hogar (opcional)</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" id="inm-ingreso" value="'+(inm.ingresoNeto||'')+'" step="100" min="0" placeholder="0"><span class="inm-suf">€</span></span></label>'+
       '<label class="inm-f inm-inicio"><span>Límite de la cuota (% del ingreso)</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" id="inm-ratio" value="'+(inm.ratioMax||35)+'" step="1" min="10" max="60"><span class="inm-suf">%</span></span></label>'+
       '<label class="inm-f inm-inicio"><span>Mes de inicio</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-inicio" value="'+(inm.inicio||(function(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);})())+'"></span></label><label class="inm-f inm-inicio"><span>Fecha de refinanciación</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-fecha-refi" value="'+inmuebleFechaRefiYM(inm)+'"></span></label></div>'+inmuebleFondosHTML(inm);

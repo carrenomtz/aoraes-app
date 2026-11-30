@@ -631,6 +631,23 @@ var SHELL_I18N_TABLE={
   'Una situación estable con margen para reforzar una o dos áreas concretas.':['A stable situation with room to strengthen one or two specific areas.','Eine stabile Situation mit Spielraum, um ein bis zwei konkrete Bereiche zu stärken.'],
   'pendiente de aprobación':['pending approval','ausstehende Genehmigung'], 'en implementación':['being implemented','in Umsetzung'], 'sin cliente':['no client','kein Kunde'],
   'Todos los asesores':['All advisors','Alle Berater'], 'Filtrar por asesor':['Filter by advisor','Nach Berater filtern'],
+  'Ahorro al mes hasta refinanciar':['Monthly saving until refinancing','Monatliche Sparrate bis zur Umschuldung'],
+  'Ahorro al mes':['Monthly saving','Monatliche Sparrate'],
+  'Pago inicial (opcional)':['Upfront payment (optional)','Einmalzahlung (optional)'],
+  'Cuota al mes (automática si está a cero)':['Monthly payment (automatic if zero)','Monatliche Rate (automatisch bei null)'],
+  'Interés del préstamo puente':['Bridge loan interest','Zinssatz des Zwischenkredits'],
+  'Importe del contrato':['Contract amount','Vertragssumme'],
+  'Pago extra al año (opcional)':['Extra payment per year (optional)','Sonderzahlung pro Jahr (optional)'],
+  'Años con tipo fijo':['Years with fixed rate','Jahre mit fester Zinsbindung'],
+  'Interés después del tipo fijo':['Interest after the fixed rate','Zinssatz nach der Zinsbindung'],
+  'Pago extra al año para terminar antes (opcional)':['Extra payment per year to finish sooner (optional)','Zusatzzahlung pro Jahr zur früheren Tilgung (optional)'],
+  'Recargo por pagos extra':['Surcharge for extra payments','Aufschlag für Sondertilgungen'],
+  'Límite de pagos extra':['Limit for extra payments','Grenze für Sondertilgungen'],
+  'Cuota durante el tipo fijo (automática si está a cero)':['Payment during the fixed rate (automatic if zero)','Rate während der Zinsbindung (automatisch bei null)'],
+  'Línea dorada (opcional)':['Golden line (optional)','Goldene Linie (optional)'],
+  'Líneas de la gráfica (opcional)':['Chart lines (optional)','Linien im Diagramm (optional)'],
+  '¿Cuál es el caso de tu cliente?':['Which case fits your client?','Welcher Fall passt zu Ihrem Kunden?'],
+  'Dinero propio':['Own money','Eigenes Geld'],
 };
 var SHELL_I18N_EN={}, SHELL_I18N_DE={};
 (function(){ for(var k in SHELL_I18N_TABLE){ var p=SHELL_I18N_TABLE[k]; SHELL_I18N_EN[k]=p[0]; if(p[1]!=null) SHELL_I18N_DE[k]=p[1]; } })();

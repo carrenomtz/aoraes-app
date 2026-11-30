@@ -8,6 +8,7 @@ function ctx(){
     window:{addEventListener(){}}, document:{addEventListener(){},querySelector(){return null},querySelectorAll(){return []},getElementById(){return null}}, localStorage:{getItem:()=>null,setItem:()=>{}}};
   vm.createContext(c);
   vm.runInContext(fs.readFileSync(path.join(root,'calc.js'),'utf8'),c);
+  vm.runInContext(fs.readFileSync(path.join(root,'ayuda.js'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'inmueble.js'),'utf8'),c);
   return c;
 }
@@ -140,6 +141,7 @@ test('El informe se genera con gastos de compra en % sin depender de una funció
     window:{addEventListener(){}}, document:{addEventListener(){},querySelector(){return null},querySelectorAll(){return []},getElementById(){return null}}, localStorage:{getItem:()=>null,setItem:()=>{}}};
   vm.createContext(c);
   vm.runInContext(fs.readFileSync(path.join(root,'calc.js'),'utf8'),c);
+  vm.runInContext(fs.readFileSync(path.join(root,'ayuda.js'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'inmueble.js'),'utf8'),c);
   for(const modo of ["","inm.modo='refi';","inm.modo='refi'; inm.refi.compraNueva=true;"]){
     const h=vm.runInContext(`(function(){var inm=defaultInmueble(); inm.precio=200000; inm.gastosPct=10; inm.capitalPropio=40000; ${modo} return buildInmuebleInforme({inmueble:inm});})()`,c);

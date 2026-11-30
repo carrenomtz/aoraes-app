@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { AYUDA, ayudaIcono } = require('../ayuda.js');
+const { AYUDA, AYUDA_CAMPO, ayudaIcono } = require('../ayuda.js');
 
 const RAIZ = path.join(__dirname, '..');
 const INM = fs.readFileSync(path.join(RAIZ, 'inmueble.js'), 'utf8');
@@ -33,4 +33,8 @@ test('ninguna ayuda supera 60 palabras', () => {
 test('ayudaIcono dibuja el botón con su clave y devuelve vacío si no existe', () => {
   assert.match(ayudaIcono('precio'), /data-ayuda="precio"/);
   assert.equal(ayudaIcono('no-existe'), '');
+});
+
+test('cada campo de la calculadora con ayuda apunta a una entrada que existe', () => {
+  Object.keys(AYUDA_CAMPO).forEach((campo) => assert.ok(AYUDA[AYUDA_CAMPO[campo]], campo + ' → ' + AYUDA_CAMPO[campo]));
 });

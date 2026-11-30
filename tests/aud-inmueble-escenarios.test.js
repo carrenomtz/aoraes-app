@@ -7,6 +7,7 @@ function ctx(){
     window:{addEventListener(){}}, document:{addEventListener(){},querySelector(){return null},querySelectorAll(){return []},getElementById(){return null}}, localStorage:{getItem:()=>null,setItem(){}}};
   vm.createContext(c);
   vm.runInContext(fs.readFileSync(path.join(root,'calc.js'),'utf8'),c);
+  vm.runInContext(fs.readFileSync(path.join(root,'ayuda.js'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'inmueble.js'),'utf8'),c);
   return c;
 }
