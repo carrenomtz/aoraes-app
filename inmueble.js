@@ -27,7 +27,7 @@ var _inmLiveBanco=null, _inmLiveEst=null, _inmLiveEstRefi=false;
 function inmuebleLiveBancoHTML(){
   var r=_inmLiveBanco; if(!r||!(r.capitalPrestamo>0)) return '';
   if(r.noAmortiza) return '<div class="inm-live-line"><span>Con este pago el préstamo no se amortiza en menos de 100 años.</span></div>';
-  var h='<div class="inm-live-line"><span>Pago mensual del cliente</span><b>'+eur(r.cuotaPrestamo)+'/mes</b><span>Dura</span><b>'+inmuebleAniosUnos(r.mesesPrestamo)+'</b></div>';
+  var h='<div class="inm-live-line"><span>Pago mensual del cliente</span><b>'+eur(r.cuotaPrestamo)+'/mes</b><span>durante</span><b>'+inmuebleAniosUnos(r.mesesPrestamo)+'</b></div>';
   if(r.sondertilgung>0) h+='<div class="inm-live-line inm-live-sub"><span>Más un pago extra anual de</span><b>'+eur(r.sondertilgung)+'/año</b><span>(unos</span><b>'+eur(r.sondertilgung/12)+'/mes</b><span>)</span></div>';
   if(r.recargoST>0) h+='<div class="inm-live-line inm-live-sub"><span>Incluye un recargo de interés de</span><b>'+String(Math.round(r.recargoST*100)/100).replace('.',',')+' puntos</b></div>';
   return h;
@@ -73,7 +73,7 @@ function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
   if(withAnios){
     basic+=inmuebleOptField(opt,'pagoAhorro','Ahorro al mes',cfg.pagoAhorro||0,'50','€/mes','min="0"');
     var bsCard=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0), ahorroTarifa=Math.round(bsCard*0.004);
-    if(ahorroTarifa>0) basic+='<div class="inm-quick"><button type="button" data-inm-quickfield="pagoAhorro" data-inm-quickval="'+ahorroTarifa+'"><span>Ahorro habitual de la tarifa</span> <b>'+eur(ahorroTarifa)+'/mes</b></button></div>'+
+    if(ahorroTarifa>0) basic+='<div class="inm-quick"><button type="button" data-inm-quickfield="pagoAhorro" data-inm-quickval="'+ahorroTarifa+'"><span>Aportación de referencia para este contrato</span> <b>'+eur(ahorroTarifa)+'/mes</b></button></div>'+
       '<p class="inm-eff-note"><span>Con el ahorro habitual de la tarifa (unos cuatro por mil del contrato al mes), la asignación suele tardar unos ocho o nueve años. El mínimo de unos tres años y medio exige ahorrar mucho más o ingresar casi todo de golpe.</span></p>';
     basic+=inmuebleOptField(opt,'aportacionInicial','Pago inicial (opcional)',cfg.aportacionInicial||0,'1000','€','min="0"');
     basic+=inmuebleOptField(opt,'interesPuente','Interés del préstamo puente',cfg.interesPuente||0,'0.01','%','min="0" max="20"');
@@ -488,13 +488,13 @@ function inmuebleRefiResultsHTML(refi,asParts,inm){
   function row(title,r,costeAbs,destacar,isBanco){
     var ahorroVs=rem.costeTotalSeguirIgual-costeAbs;
     return '<div class="inm-res-card"><h5>'+esc(title)+'</h5>'+
-      (r.cuotaAhorro>0?'<div class="inm-res-line"><span>Cuota ahorro</span><b>'+eur(r.cuotaAhorro)+'/mes</b></div>':'')+
+      (r.cuotaAhorro>0?'<div class="inm-res-line"><span>Tu ahorro cada mes</span><b>'+eur(r.cuotaAhorro)+'/mes</b></div>':'')+
       (r.cuotaAhorro>0&&r.sonderAhorro>0?'<div class="inm-res-line"><span>Pago extra anual al ahorro</span><b>'+eur(r.sonderAhorro)+'/año</b></div>':'')+
       (r.sonderAhorroTope?'<div class="inm-res-line inm-eff-hint"><span>El pago extra se ha recortado: por sí solo cubriría casi todo el ahorro.</span></div>':'')+
       '<div class="inm-res-line"><span>Cuota préstamo</span><b>'+eur(r.cuotaPrestamo)+'/mes</b></div>'+
       ((!isBanco&&r.cuotaAhorro>0&&mesesHastaRefi<BAUSPAR_MIN_MESES)?'<div class="inm-res-warn"><span>Faltan menos de '+String(BAUSPAR_MIN_ANIOS).replace('.',',')+' años hasta la refinanciación: el Bausparvertrag no puede activarse antes.</span> <span>Esta comparación solo es realizable con una fecha de refinanciación posterior.</span></div>':'')+
       (r.noAmortiza?'<div class="inm-res-warn"><span>Con este pago el préstamo no se amortiza en menos de 100 años.</span> <span>Los años y los intereses son solo el tope del cálculo.</span></div>':'')+
-      '<div class="inm-res-line inm-detalle"><span>Interés pagado</span><b>'+eur(r.interesTotalPrestamo)+'</b></div>'+
+      '<div class="inm-res-line inm-detalle"><span>Intereses estimados en total</span><b>'+eur(r.interesTotalPrestamo)+'</b></div>'+
       (r.restschuldZinsbindung!=null?'<div class="inm-res-line'+(r.restschuldZinsbindung>0.5?'':' inm-detalle')+'"><span>Deuda pendiente al terminar el tipo fijo</span><b>'+eur(r.restschuldZinsbindung)+'</b></div>':'')+
       (r.sondertilgung>0?'<div class="inm-res-line inm-detalle"><span>Con un pago extra de '+eur(r.sondertilgung)+'/año, intereses menos</span><b>'+eur(r.ahorroInteresST)+'</b></div><div class="inm-res-line inm-detalle"><span>Y terminas antes</span><b>'+inmuebleAnios(r.mesesAntesST)+'</b></div>':'')+
       (r.topeAplicado?'<div class="inm-res-line inm-eff-hint"><span>Tope aplicado: como máximo '+eur(r.sondertilgung)+'/año</span></div>':'')+
@@ -656,7 +656,7 @@ function inmuebleResultsHTML(precio,inm,asParts){
   var nfR=inmuebleNecesidadFondos(inm), costeCompra=nfR.costeTotalCompra||precio, capitalAportado=Math.max(0,costeCompra-precio);
   function row(title,r,isBanco){
     return '<div class="inm-res-card"><h5>'+esc(title)+'</h5>'+
-      (r.cuotaAhorro>0?'<div class="inm-res-line"><span>Cuota ahorro</span><b>'+eur(r.cuotaAhorro)+'/mes</b></div>':'')+
+      (r.cuotaAhorro>0?'<div class="inm-res-line"><span>Tu ahorro cada mes</span><b>'+eur(r.cuotaAhorro)+'/mes</b></div>':'')+
       (r.cuotaAhorro>0&&r.sonderAhorro>0?'<div class="inm-res-line"><span>Pago extra anual al ahorro</span><b>'+eur(r.sonderAhorro)+'/año</b></div>':'')+
       (r.sonderAhorroTope?'<div class="inm-res-line inm-eff-hint"><span>El pago extra se ha recortado: por sí solo cubriría casi todo el ahorro.</span></div>':'')+
       '<div class="inm-res-line"><span>Cuota préstamo</span><b>'+eur(r.cuotaPrestamo)+'/mes</b></div>'+
@@ -664,7 +664,7 @@ function inmuebleResultsHTML(precio,inm,asParts){
       (!isBanco&&!(r.objetivoAhorro>0)&&r.capitalPrestamo>0?'<div class="inm-res-warn"><span>Un Bausparvertrag exige un ahorro mínimo según la tarifa. Sin ahorro, este cálculo no es válido.</span></div>':'')+
       (r.minAhorroAplicado?'<div class="inm-res-line inm-eff-hint"><span>El Bausparvertrag no se puede activar antes de '+String(BAUSPAR_MIN_ANIOS).replace('.',',')+' años: se usa ese mínimo.</span></div>':'')+
       (r.noAmortiza?'<div class="inm-res-warn"><span>Con este pago el préstamo no se amortiza en menos de 100 años.</span> <span>Los años y los intereses son solo el tope del cálculo.</span></div>':'')+
-      '<div class="inm-res-line inm-detalle"><span>Interés pagado</span><b>'+eur(r.interesTotalPrestamo)+'</b></div>'+
+      '<div class="inm-res-line inm-detalle"><span>Intereses estimados en total</span><b>'+eur(r.interesTotalPrestamo)+'</b></div>'+
       (r.restschuldZinsbindung!=null?'<div class="inm-res-line'+(r.restschuldZinsbindung>0.5?'':' inm-detalle')+'"><span>Deuda pendiente al terminar el tipo fijo</span><b>'+eur(r.restschuldZinsbindung)+'</b></div>':'')+
       (r.sondertilgung>0?'<div class="inm-res-line inm-detalle"><span>Con un pago extra de '+eur(r.sondertilgung)+'/año, intereses menos</span><b>'+eur(r.ahorroInteresST)+'</b></div><div class="inm-res-line inm-detalle"><span>Y terminas antes</span><b>'+inmuebleAnios(r.mesesAntesST)+'</b></div>':'')+
       (r.topeAplicado?'<div class="inm-res-line inm-eff-hint"><span>Tope aplicado: como máximo '+eur(r.sondertilgung)+'/año</span></div>':'')+

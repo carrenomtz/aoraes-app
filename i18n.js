@@ -648,6 +648,9 @@ var SHELL_I18N_TABLE={
   'Líneas de la gráfica (opcional)':['Chart lines (optional)','Linien im Diagramm (optional)'],
   '¿Cuál es el caso de tu cliente?':['Which case fits your client?','Welcher Fall passt zu Ihrem Kunden?'],
   'Dinero propio':['Own money','Eigenes Geld'],
+  'Tu ahorro cada mes':['Your monthly saving','Ihre monatliche Sparrate'],
+  'Intereses estimados en total':['Estimated total interest','Geschätzte Zinsen insgesamt'],
+  'Aportación de referencia para este contrato':['Reference contribution for this contract','Richtwert-Sparrate für diesen Vertrag'],
 };
 var SHELL_I18N_EN={}, SHELL_I18N_DE={};
 (function(){ for(var k in SHELL_I18N_TABLE){ var p=SHELL_I18N_TABLE[k]; SHELL_I18N_EN[k]=p[0]; if(p[1]!=null) SHELL_I18N_DE[k]=p[1]; } })();

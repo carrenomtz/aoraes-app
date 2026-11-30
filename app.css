@@ -1094,3 +1094,6 @@
 /* Frase grande del resultado (paso ③) */
 .inm-frase{margin:6px 0 12px;padding:12px 16px;border-left:4px solid #C9A227;background:#FBF7EE;border-radius:6px;font:500 18px/1.4 Inter,sans-serif;color:#1B2A44}
 .inm-frase b{font-weight:700}
+
+/* Cifras con su frase: que la cifra no se parta de la palabra que la acompaña (etapa 5) */
+.inm-live-line b, .inm-res-line b{white-space:nowrap}
