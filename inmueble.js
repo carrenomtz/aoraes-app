@@ -5,8 +5,8 @@
    APP_HOST.wsRec / wsId (el cliente abierto), CLIENTS_KEY, readLocalClientsRaw(), writeClientFile(id). */
 var inmSaveTimer=null;
 
-function inmuebleOptField(opt,key,label,val,step,suffix,extra){
-  return '<label class="inm-f"><span>'+esc(label)+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+opt+'" data-inm-field="'+key+'" value="'+val+'" step="'+step+'" '+(extra||'')+'><span class="inm-suf">'+suffix+'</span></span></label>';
+function inmuebleOptField(opt,key,label,val,step,suffix,extra,ayuda){
+  return '<label class="inm-f"><span>'+esc(label)+(ayuda?ayudaIcono(ayuda):'')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+opt+'" data-inm-field="'+key+'" value="'+val+'" step="'+step+'" '+(extra||'')+'><span class="inm-suf">'+suffix+'</span></span></label>';
 }
 
 // Botones de valores típicos para rellenar un campo numérico de un toque, en vez de tener que
@@ -94,7 +94,7 @@ function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
     // Plazo y Zinsbindung del banco, a la vista: es lo primero que se ajusta con el cliente ("¿a 30 años?"). El plazo se guarda como la
     // Tilgung inicial equivalente (ver tilgungParaPlazo) y se mantiene al cambiar el interés mientras no se toque la Tilgung a mano.
     basic+='<label class="inm-f"><span>Plazo del préstamo</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+opt+'" data-inm-bankplazo="1" value="'+bancoPlazoActual(cfg)+'" step="any" min="5" max="40"><span class="inm-suf">años</span></span></label>';
-    basic+=inmuebleOptField(opt,'zinsbindung','Vigencia del tipo (Zinsbindung)',cfg.zinsbindung,'1','años','min="1" max="40"');
+    basic+=inmuebleOptField(opt,'zinsbindung','Vigencia del tipo (Zinsbindung)',cfg.zinsbindung,'1','años','min="1" max="40"','zinsbindung');
     if(opt==='banco') advanced+=inmuebleOptField(opt,'tipoRenovacion','Tipo supuesto al renovar, tras el tipo fijo (cero = el mismo)',cfg.tipoRenovacion||0,'0.1','%','min="0" max="20"');
   }
   basic+=inmuebleOptField(opt,'sondertilgung','Pago extra al año para terminar antes (opcional; cero = ninguno)',cfg.sondertilgung||0,'500','€/año','min="0"');
@@ -871,9 +871,9 @@ function inmuebleFondosHTML(inm){
     '<details class="inm-gastos-det"'+(par?' open':'')+'><summary>Desglose de los gastos de compra</summary>'+det+'</details>'+capDet+'</div>';
 }
 function inmuebleTopFieldsHTML(inm){
-  return '<div class="inm-toprow inm-precio-row"><label class="inm-f inm-precio"><span>Precio del inmueble</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" id="inm-precio" value="'+inm.precio+'" step="1000" min="0"><span class="inm-suf">€</span></span></label>'+
+  return '<div class="inm-toprow inm-precio-row"><label class="inm-f inm-precio"><span>Precio del inmueble'+ayudaIcono('precio')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" id="inm-precio" value="'+inm.precio+'" step="1000" min="0"><span class="inm-suf">€</span></span></label>'+
       '<label class="inm-f inm-inicio"><span>Gastos de compra (% del precio · típico 7–12 %)'+(inmuebleGastosPartidas(inm)?' <em class="inm-eff-hint">· calculado del desglose</em>':'')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp'+(inmuebleGastosPartidas(inm)?' calc-ro':'')+'" id="inm-gastos" value="'+(inmuebleGastosPartidas(inm)?inmuebleGastosPctEfectivo(inm):(inm.gastosPct||0))+'"'+(inmuebleGastosPartidas(inm)?' readonly':'')+' step="0.5" min="0" max="30"><span class="inm-suf">%</span></span></label>'+
-      '<label class="inm-f inm-inicio"><span>Capital propio disponible</span><span class="inm-inp-wrap"><input type="number" class="inm-inp'+inmuebleCapitalClase(inm)+'" id="inm-capital"'+inmuebleCapitalTitulo(inm)+' value="'+(inm.capitalPropio||0)+'" step="1000" min="0"><span class="inm-suf">€</span></span></label></div>'+
+      '<label class="inm-f inm-inicio"><span>Capital propio disponible'+ayudaIcono('capital')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp'+inmuebleCapitalClase(inm)+'" id="inm-capital"'+inmuebleCapitalTitulo(inm)+' value="'+(inm.capitalPropio||0)+'" step="1000" min="0"><span class="inm-suf">€</span></span></label></div>'+
       '<div class="inm-toprow inm-adv"><label class="inm-f inm-inicio"><span>Ingreso neto mensual del hogar (opcional)</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" id="inm-ingreso" value="'+(inm.ingresoNeto||'')+'" step="100" min="0" placeholder="0"><span class="inm-suf">€</span></span></label>'+
       '<label class="inm-f inm-inicio"><span>Límite de la cuota (% del ingreso)</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" id="inm-ratio" value="'+(inm.ratioMax||35)+'" step="1" min="10" max="60"><span class="inm-suf">%</span></span></label>'+
       '<label class="inm-f inm-inicio"><span>Mes de inicio</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-inicio" value="'+(inm.inicio||(function(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);})())+'"></span></label><label class="inm-f inm-inicio"><span>Fecha de refinanciación</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-fecha-refi" value="'+inmuebleFechaRefiYM(inm)+'"></span></label></div>'+inmuebleFondosHTML(inm);
