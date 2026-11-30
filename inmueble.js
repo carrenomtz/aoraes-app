@@ -55,8 +55,27 @@ function inmuebleUpdateLiveBanco(){
 // Bloque "¿Cuál es el caso de tu cliente?": cuatro escenarios de la tarifa Bauspar. Va en el paso ②, encima de las tarjetas.
 function inmuebleEscenariosHTML(opt,cfg,bausparsumme){
   var bsCard=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0);
-  var escBtns=[['ahorrar','Ahorrar y esperar'],['intermedio','Crédito intermedio'],['financiado','Con el ahorro financiado'],['comprar','Comprar pronto']].map(function(x){ return '<button type="button" data-inm-escenario="'+x[0]+'" data-inm-cardopt="'+opt+'" data-inm-bsum="'+bsCard+'">'+x[1]+'</button>'; }).join('');
-  return '<div class="inm-escenarios"><span class="inm-escenarios-tit">¿Cuál es el caso de tu cliente?'+ayudaIcono('escenarios')+'</span><div class="inm-quick">'+escBtns+'</div>'+
+  var btn=function(esc,texto){ return '<button type="button" data-inm-escenario="'+esc+'" data-inm-cardopt="'+opt+'" data-inm-bsum="'+bsCard+'">'+texto+'</button>'; };
+  // Tarjetas de caminos (etapa 3): la de Comprar pronto va primero, porque es la que más explica la financiación puente.
+  var cards=
+    '<div class="inm-cam inm-cam-b"><h5>Comprar pronto</h5>'+
+      '<p><b>Cómo funciona:</b> la Bausparkasse te adelanta el dinero hoy. Mientras tanto pagas intereses y construyes tu ahorro.</p>'+
+      '<p><b>Ventaja:</b> vives en tu vivienda desde ya.</p>'+
+      '<p><b>Condición:</b> sujeto a aprobación del crédito y garantías.</p>'+
+      '<p class="inm-cam-q">¿Ya tiene el 40 % ahorrado?</p>'+
+      btn('intermedio','Sí: Crédito intermedio')+btn('comprar','No: prefinanciación')+'</div>'+
+    '<div class="inm-cam inm-cam-a"><h5>Ahorrar y esperar</h5>'+
+      '<p><b>Cómo funciona:</b> ahorras cada mes. Cuando el contrato se asigna, recibes el préstamo Bauspar.</p>'+
+      '<p><b>Ventaja:</b> la opción con menos intereses.</p>'+
+      '<p><b>Condición:</b> hay que esperar a la asignación, que es estimada y no está garantizada.</p>'+
+      btn('ahorrar','Elegir: ahorrar y esperar')+'</div>'+
+    '<div class="inm-cam inm-cam-c"><h5>Con el ahorro financiado</h5>'+
+      '<p><b>Cómo funciona:</b> también se presta el ahorro mínimo, así que el contrato es mayor de lo que necesitas.</p>'+
+      '<p><b>Ventaja:</b> no hace falta tener ahorro previo.</p>'+
+      '<p><b>Condición:</b> tiene costes adicionales. El cálculo de esta opción todavía es aproximado.</p>'+
+      btn('financiado','Elegir: con el ahorro financiado')+'</div>';
+  return '<div class="inm-escenarios"><span class="inm-escenarios-tit">¿Cuál es el caso de tu cliente?'+ayudaIcono('escenarios')+'</span>'+
+    '<div class="inm-cams">'+cards+'</div>'+
     '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
 }
 function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){

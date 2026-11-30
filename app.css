@@ -1097,3 +1097,14 @@
 
 /* Cifras con su frase: que la cifra no se parta de la palabra que la acompaña (etapa 5) */
 .inm-live-line b, .inm-res-line b{white-space:nowrap}
+
+/* Tarjetas de caminos (etapa 3) */
+.inm-cams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0}
+.inm-cam{border:1px solid #E6DCC3;border-radius:12px;padding:14px;background:#FBF7EE;font:14px/1.45 Inter,sans-serif;color:#1B2A44;display:flex;flex-direction:column;gap:6px}
+.inm-cam h5{font:600 17px/1.25 "Playfair Display",serif;margin:0 0 4px}
+.inm-cam p{margin:0}
+.inm-cam-b{border-color:#C9A227;border-width:2px}
+.inm-cam-q{font-weight:600;margin-top:4px!important}
+.inm-cam button{margin-top:4px;padding:8px 10px;border:1px solid #1B2A44;border-radius:999px;background:#fff;color:#1B2A44;font:600 13px Inter,sans-serif;cursor:pointer}
+.inm-cam button:hover{background:#1B2A44;color:#FBF7EE}
+@media (max-width:720px){.inm-cams{grid-template-columns:1fr}}
