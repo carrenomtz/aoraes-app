@@ -65,6 +65,9 @@ function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
   if(withAnios){
     basic+=inmuebleOptField(opt,'pagoAhorro','Ahorro mensual del cliente (déjalo en cero y se calcula solo)',cfg.pagoAhorro||0,'50','€/mes','min="0"');
     var bsCard=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0), ahorroTarifa=Math.round(bsCard*0.004);
+    var escBtns=[['ahorrar','Ahorrar y esperar'],['intermedio','Crédito intermedio'],['financiado','Con el ahorro financiado'],['comprar','Comprar pronto']].map(function(x){ return '<button type="button" data-inm-escenario="'+x[0]+'" data-inm-bsum="'+bsCard+'">'+x[1]+'</button>'; }).join('');
+    basic+='<div class="inm-escenarios"><span class="inm-escenarios-tit">Escenario (pon la tarifa por defecto: 4 ‰ de ahorro, puente al 3 %)</span><div class="inm-quick">'+escBtns+'</div>'+
+      '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
     if(ahorroTarifa>0) basic+='<div class="inm-quick"><button type="button" data-inm-quickfield="pagoAhorro" data-inm-quickval="'+ahorroTarifa+'"><span>Ahorro habitual de la tarifa</span> <b>'+eur(ahorroTarifa)+'/mes</b></button></div>'+
       '<p class="inm-eff-note"><span>Con el ahorro habitual de la tarifa (unos cuatro por mil del contrato al mes), la asignación suele tardar unos ocho o nueve años. El mínimo de unos tres años y medio exige ahorrar mucho más o ingresar casi todo de golpe.</span></p>';
     basic+=inmuebleOptField(opt,'aportacionInicial','Aportación inicial al firmar (opcional; cero = ninguna)',cfg.aportacionInicial||0,'1000','€','min="0"');
@@ -1221,6 +1224,9 @@ function inmuebleOnClick(e){
     refreshInmuebleResults(); scheduleInmuebleSave();
     return true;
   }
+  var resc=e.target.closest('[data-inm-escenario]');
+  if(resc){ var cardEsc=resc.closest('.inm-card'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
+    Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
   var rt=e.target.closest('[data-inm-quickfield]');
       if(rt){ var card=rt.closest('.inm-card'); var inp=card&&card.querySelector('[data-inm-field="'+rt.getAttribute('data-inm-quickfield')+'"]'); if(inp){ inp.value=rt.getAttribute('data-inm-quickval'); inp.dispatchEvent(new Event('input',{bubbles:true})); } return true; }
       var md=e.target.closest('[data-inm-mode]');

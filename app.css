@@ -1072,3 +1072,8 @@
   @media (max-width:640px){ .cen-dl{grid-template-columns:1fr} }
   .cen-expl h4{font-size:13px; margin:14px 0 4px; color:var(--navy); text-transform:uppercase; letter-spacing:.04em}
   .cen-expl{border-color:var(--gold-soft)}
+
+/* Escenarios Bauspar (tarjeta Bauspar del Proyecto inmobiliario) */
+.inm-escenarios{margin:.6rem 0 .4rem}
+.inm-escenarios-tit{display:block;font-size:.85rem;font-weight:600;margin-bottom:.3rem}
+.inm-escenarios .inm-quick button{margin:0 .3rem .3rem 0}
