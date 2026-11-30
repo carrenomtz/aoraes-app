@@ -1094,6 +1094,11 @@
 /* Colores de fase (etapa 1): solo se añaden; la paleta de marca no cambia */
 :root{--fase-puente:#52758B;--fase-ahorro:#C5A46B;--fase-prestamo:#789483;--fase-banco:#1B2A44}
 
+/* Tipo del préstamo puente: selector banco / Badenia */
+.inm-f[hidden]{display:none}
+.inm-puente-modo{display:flex;flex-direction:column;gap:6px}
+.inm-puente-modo select{width:100%;padding:8px 10px;border:1px solid #E6DCC3;border-radius:8px;background:#fff;color:#1B2A44;font:14px Inter,sans-serif}
+
 /* Cómo funciona: cuatro momentos (etapa 4) */
 .inm-momentos{margin:12px 0}
 .inm-mom-head{font:600 18px/1.2 "Playfair Display",serif;margin:0 0 10px;color:#1B2A44}

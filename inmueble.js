@@ -5,6 +5,17 @@
    APP_HOST.wsRec / wsId (el cliente abierto), CLIENTS_KEY, readLocalClientsRaw(), writeClientFile(id). */
 var inmSaveTimer=null;
 
+// Préstamo puente: un selector decide si se usa el interés del banco (campo a cero) o un tipo ofrecido por Badenia.
+// Solo cambia cómo se introduce el dato: el cálculo sigue leyendo interesPuente igual que antes.
+function inmuebleInteresPuenteHTML(opt,cfg){
+  var v=cfg.interesPuente||0, modo=(v>0)?'badenia':'banco';
+  var campo=inmuebleOptField(opt,'interesPuente','Interés del préstamo puente',v,'0.01','%','min="0" max="20"');
+  if(modo==='banco') campo=campo.replace('<label class="inm-f">','<label class="inm-f" hidden>');
+  return '<div class="inm-f inm-puente-modo"><span>Tipo del préstamo puente'+ayudaIcono('puente')+'</span>'+
+    '<select class="inm-inp" data-inm-puente-modo="'+opt+'">'+
+    '<option value="banco"'+(modo==='banco'?' selected':'')+'>Utilizar el interés del banco</option>'+
+    '<option value="badenia"'+(modo==='badenia'?' selected':'')+'>Introducir tipo ofrecido por Badenia</option></select></div>'+campo;
+}
 function inmuebleOptField(opt,key,label,val,step,suffix,extra,ayuda){
   ayuda=ayuda||(typeof AYUDA_CAMPO!=='undefined'?AYUDA_CAMPO[key]:'');
   return '<label class="inm-f"><span>'+esc(label)+(ayuda?ayudaIcono(ayuda):'')+'</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+opt+'" data-inm-field="'+key+'" value="'+val+'" step="'+step+'" '+(extra||'')+'><span class="inm-suf">'+suffix+'</span></span></label>';
@@ -95,7 +106,7 @@ function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
     if(ahorroTarifa>0) basic+='<div class="inm-quick"><button type="button" data-inm-quickfield="pagoAhorro" data-inm-quickval="'+ahorroTarifa+'"><span>Aportación de referencia para este contrato</span> <b>'+eur(ahorroTarifa)+'/mes</b></button></div>'+
       '<p class="inm-eff-note"><span>Con el ahorro habitual de la tarifa (unos cuatro por mil del contrato al mes), la asignación suele tardar unos ocho o nueve años. El mínimo de unos tres años y medio exige ahorrar mucho más o ingresar casi todo de golpe.</span></p>';
     basic+=inmuebleOptField(opt,'aportacionInicial','Pago inicial (opcional)',cfg.aportacionInicial||0,'1000','€','min="0"');
-    basic+=inmuebleOptField(opt,'interesPuente','Interés del préstamo puente',cfg.interesPuente||0,'0.01','%','min="0" max="20"');
+    basic+=inmuebleInteresPuenteHTML(opt,cfg);
     basic+=inmuebleOptField(opt,'bausparsumme','Importe del contrato',cfg.bausparsumme||0,'5000','€','min="0"');
     advanced+=inmuebleOptField(opt,'pagoPrestamo','Cuota al mes (automática si está a cero)',cfg.pagoPrestamo||0,'50','€/mes','min="0"');
   }
@@ -1539,6 +1550,7 @@ function inmuebleOnInput(e){
         refreshInmuebleResults(); scheduleInmuebleSave();
         return true;
       }
+      if(t.hasAttribute('data-inm-puente-modo')){ var cP=t.closest('.inm-card'), iP=cP&&cP.querySelector('[data-inm-field="interesPuente"]'); if(iP){ var fP=iP.closest('.inm-f'); if(t.value==='banco'){ iP.value=0; if(fP) fP.hidden=true; iP.dispatchEvent(new Event('input',{bubbles:true})); } else { if(fP) fP.hidden=false; iP.focus(); } } return true; }
       var opt=t.getAttribute('data-inm-opt'), field=t.getAttribute('data-inm-field');
       if(opt&&field&&APP_HOST.wsRec){
         var inm=normalizeInmueble(APP_HOST.wsRec);
@@ -1554,6 +1566,7 @@ function inmuebleOnInput(e){
           if(cfgIP.plazoObjetivo>0) cfgIP.tilgungInicial=tilgungParaPlazo(val,cfgIP.plazoObjetivo);
           var plzIn=t.closest('.inm-card')&&t.closest('.inm-card').querySelector('[data-inm-bankplazo]'); if(plzIn&&document.activeElement!==plzIn) plzIn.value=bancoPlazoActual(cfgIP);
         }
+        if(field==='interesPuente'&&val>0){ var cPu=t.closest('.inm-card'), sPu=cPu&&cPu.querySelector('[data-inm-puente-modo="'+opt+'"]'); if(sPu) sPu.value='badenia'; var fPu=t.closest('.inm-f'); if(fPu) fPu.hidden=false; }
         if(field==='interesAhorro'){ var wnA=t.closest('.inm-card'); wnA=wnA&&wnA.querySelector('.inm-warn-ahorro'); if(wnA) wnA.hidden=!(val>0.5); }
         if(opt==='banco'&&field==='zinsbindung') inmuebleSyncFechaRefi(inm);
         refreshInmuebleResults(); scheduleInmuebleSave();

@@ -673,6 +673,9 @@ var SHELL_I18N_TABLE={
   'Llega la asignación':['Allocation arrives','Die Zuteilung kommt'],
   'Compras tu vivienda':['You buy your home','Sie kaufen Ihre Immobilie'],
   'Préstamo Bauspar:':['Bauspar loan:','Bauspar-Darlehen:'],
+  'Tipo del préstamo puente':['Bridge loan rate','Zinssatz des Zwischendarlehens'],
+  'Utilizar el interés del banco':['Use the bank rate','Den Bankzins verwenden'],
+  'Introducir tipo ofrecido por Badenia':['Enter the rate offered by Badenia','Von Badenia angebotenen Zins eingeben'],
 };
 var SHELL_I18N_EN={}, SHELL_I18N_DE={};
 (function(){ for(var k in SHELL_I18N_TABLE){ var p=SHELL_I18N_TABLE[k]; SHELL_I18N_EN[k]=p[0]; if(p[1]!=null) SHELL_I18N_DE[k]=p[1]; } })();
