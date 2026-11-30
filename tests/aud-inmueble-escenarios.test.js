@@ -28,9 +28,9 @@ test('escenarios: ahorrar y comprar usan 4 ‰ de ahorro; solo comprar y los fin
   assert.strictEqual(p.pagoAhorro,800); assert.strictEqual(p.interesPuente,3);
   assert.strictEqual(a.interesPrestamo,1.75); assert.strictEqual(a.pct,40); assert.strictEqual(a.comision,1.6);
 });
-test('la tarjeta Bauspar muestra los cuatro escenarios con su suma y el aviso de pendiente con Badenia',()=>{
+test('el bloque de escenarios (paso ②) muestra los cuatro casos con su suma y el aviso de pendiente con Badenia',()=>{
   const c=ctx();
-  const h=vm.runInContext("inmuebleOptionCard('a','Bauspar',Object.assign(defaultInmueble().a,{}),'',200000,{modo:'compra'})",c);
+  const h=vm.runInContext("inmuebleEscenariosHTML('a',Object.assign(defaultInmueble().a,{}),200000)",c);
   ['Ahorrar y esperar','Crédito intermedio','Con el ahorro financiado','Comprar pronto'].forEach(t=>assert.ok(h.includes(t),t));
   assert.ok(h.includes('data-inm-bsum="200000"'));
   assert.ok(h.includes('pendientes de confirmar con Badenia'));
@@ -38,5 +38,6 @@ test('la tarjeta Bauspar muestra los cuatro escenarios con su suma y el aviso de
 test('el manejador de clic aplica el escenario a la tarjeta (sin valores inventados en el código)',()=>{
   const src=fs.readFileSync(path.join(root,'inmueble.js'),'utf8');
   assert.ok(src.includes("closest('[data-inm-escenario]')"));
+  assert.ok(src.includes("querySelector('.inm-card[data-inm-card=\"'+resc.getAttribute('data-inm-cardopt')"));
   assert.ok(src.includes('inmuebleEscenarioBauspar(resc.getAttribute'));
 });

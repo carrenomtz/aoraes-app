@@ -52,6 +52,13 @@ function inmuebleUpdateLiveBanco(){
   var ee=document.querySelector('.inm-live-est'); if(ee) ee.innerHTML=inmuebleLiveEstHTML();
 }
 
+// Bloque "¿Cuál es el caso de tu cliente?": cuatro escenarios de la tarifa Bauspar. Va en el paso ②, encima de las tarjetas.
+function inmuebleEscenariosHTML(opt,cfg,bausparsumme){
+  var bsCard=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0);
+  var escBtns=[['ahorrar','Ahorrar y esperar'],['intermedio','Crédito intermedio'],['financiado','Con el ahorro financiado'],['comprar','Comprar pronto']].map(function(x){ return '<button type="button" data-inm-escenario="'+x[0]+'" data-inm-cardopt="'+opt+'" data-inm-bsum="'+bsCard+'">'+x[1]+'</button>'; }).join('');
+  return '<div class="inm-escenarios"><span class="inm-escenarios-tit">¿Cuál es el caso de tu cliente?'+ayudaIcono('escenarios')+'</span><div class="inm-quick">'+escBtns+'</div>'+
+    '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
+}
 function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
   var basic='', advanced='';
   var withAhorro=(opt==='a'||opt==='b'||opt==='refiA'||opt==='refiB');
@@ -66,9 +73,6 @@ function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
   if(withAnios){
     basic+=inmuebleOptField(opt,'pagoAhorro','Ahorro al mes',cfg.pagoAhorro||0,'50','€/mes','min="0"');
     var bsCard=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0), ahorroTarifa=Math.round(bsCard*0.004);
-    var escBtns=[['ahorrar','Ahorrar y esperar'],['intermedio','Crédito intermedio'],['financiado','Con el ahorro financiado'],['comprar','Comprar pronto']].map(function(x){ return '<button type="button" data-inm-escenario="'+x[0]+'" data-inm-bsum="'+bsCard+'">'+x[1]+'</button>'; }).join('');
-    basic+='<div class="inm-escenarios"><span class="inm-escenarios-tit">¿Cuál es el caso de tu cliente?'+ayudaIcono('escenarios')+'</span><div class="inm-quick">'+escBtns+'</div>'+
-      '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
     if(ahorroTarifa>0) basic+='<div class="inm-quick"><button type="button" data-inm-quickfield="pagoAhorro" data-inm-quickval="'+ahorroTarifa+'"><span>Ahorro habitual de la tarifa</span> <b>'+eur(ahorroTarifa)+'/mes</b></button></div>'+
       '<p class="inm-eff-note"><span>Con el ahorro habitual de la tarifa (unos cuatro por mil del contrato al mes), la asignación suele tardar unos ocho o nueve años. El mínimo de unos tres años y medio exige ahorrar mucho más o ingresar casi todo de golpe.</span></p>';
     basic+=inmuebleOptField(opt,'aportacionInicial','Pago inicial (opcional)',cfg.aportacionInicial||0,'1000','€','min="0"');
@@ -606,6 +610,17 @@ function inmuebleFechasAhorroHTML(r){
   if(r.pagoPedido>0&&r.mesesConPagoPedido>0) h+='<div class="inm-res-line inm-eff-hint"><span>Ahorrando</span> <b>'+eur(r.pagoPedido)+'/mes</b> <span>reunirías el ahorro mínimo en</span> <b>'+inmuebleAniosUnos(r.mesesConPagoPedido)+'</b><span>, pero la asignación no llega antes del tiempo mínimo: basta con</span> <b>'+eur(r.cuotaAhorro)+'/mes</b>.</div>';
   return h;
 }
+// Frase grande del paso ③: usa las diferencias que ya calcula inmuebleResultsHTML (_inmDif); no calcula nada nuevo.
+var _inmDif=null;
+function inmuebleFraseResultadoHTML(){
+  var d=_inmDif; if(!d) return '';
+  if(!d.igual) return '<div class="inm-frase"><span>Las cuotas del banco y del Bauspar son distintas: compara las dos columnas. La diferencia en euros no sirve en este caso.</span></div>';
+  var v=(d.puente>0)?d.difPuente:d.dif, eurs=eur(Math.abs(v));
+  var txt=(Math.abs(v)<1000)?'Las dos opciones cuestan casi lo mismo en intereses y comisiones.'
+    :(v>0?'Con el Bausparvertrag, tu cliente paga <b>'+eurs+'</b> menos en intereses y comisiones que con el banco.'
+          :'En este caso, el banco sale <b>'+eurs+'</b> más barato en intereses y comisiones.');
+  return '<div class="inm-frase"><span>'+txt+'</span></div>';
+}
 function inmuebleResultsHTML(precio,inm,asParts){
   _inmInicio=inm.inicio||'';
   var estKey=(inm.estrategia==='b')?'b':'a';
@@ -634,6 +649,7 @@ function inmuebleResultsHTML(precio,inm,asParts){
   // el día 0 y el Bausparvertrag no. Sin ese coste, la comparación favorece al Bausparvertrag de forma artificial.
   var puente=(rEst.mesesAhorro>0&&(rEst.cuotaAhorro>0||rEst.aportacionInicial>0)&&inmuebleRequierePuente(inm))?inmuebleCostePuente(bsum,(estCfg.interesPuente>0)?estCfg.interesPuente:inm.banco.interesPrestamo,rEst.mesesAhorro):0;
   var difPuente=rk.costeTotal-(costeEstComb+puente);
+  _inmDif={dif:dif, difPuente:difPuente, puente:puente, igual:igual};
   var rEstV=Object.assign({},rEst,{mesesTotal:Math.max(rEst.mesesTotal,rL?rL.mesesTotal:0)});
   if(rL) rEstV.mesesPrestamo=rEstV.mesesTotal-(rEst.mesesAhorro||0);
   var marcaMeses=Math.round((inm.banco.marcaAnios==null?10:Math.max(0,inm.banco.marcaAnios))*12);
@@ -902,13 +918,14 @@ function inmuebleBlock(rec){
         {key:'b',label:inmuebleEstNombre(inm.b)}
       ])+
       '<div class="inm-adv">'+inmuebleCompareToggle(inm.comparar,(function(){ var e=(inm.estrategia==='b')?inm.b:inm.a; var pe=(inm.pagoIgual>0)?inm.pagoIgual:calcInmuebleOption(inmuebleFin(inm),e).cuotaAhorro; return inmuebleFin(inm)>0 && pe>calcInmuebleOption(inmuebleFin(inm),inm.banco).cuotaPrestamo+0.5; })(),inm.pagoIgual)+'</div>'+
+      inmuebleEscenariosHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm))+
       '<div class="inm-grid">'+
         (inm.estrategia==='a'
           ?inmuebleOptionCard('a','Bausparvertrag · '+inmuebleEstNombre(inm.a),inm.a,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm))
           :inmuebleOptionCard('b','Bausparvertrag · '+inmuebleEstNombre(inm.b),inm.b,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm)))+
         inmuebleOptionCard('banco','Banco directo',inm.banco,'Sin fase de ahorro: se financia el 100% desde el inicio. En la práctica alemana el tipo solo suele fijarse (Zinsbindung) durante parte del plazo, no todo — ver aviso más abajo.',undefined,inm)+
       '</div>'+
-      '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleFinLine(inm)+inmuebleResultsHTML(inmuebleFin(inm),inm)+'</div>';
+      '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleFinLine(inm)+(function(){ var h=inmuebleResultsHTML(inmuebleFin(inm),inm); return inmuebleFraseResultadoHTML()+h; })()+'</div>';
   return ('<div class="ws-card '+(_inmAdv?'inm-adv-mode':'inm-simple')+'"><h3>Proyecto inmobiliario</h3>'+
     '<div class="inm-toprow">'+inmuebleModeToggle(inmuebleModoClave(inm))+'<div class="inm-actions"><button type="button" class="ws-cta inm-print" id="inm-pres-btn">🎬 Presentación</button><button type="button" class="ws-cta ghost inm-print" id="inm-print-btn">🖨 Imprimir informe</button><button type="button" class="ws-cta ghost inm-print inm-adv-btn" id="inm-adv-btn" aria-pressed="'+(_inmAdv?'true':'false')+'"><span class="inm-lab-open">⚙ Opciones avanzadas</span><span class="inm-lab-close">✕ Ocultar opciones avanzadas</span></button></div></div>'+
     '<p class="ws-lead inm-simple-only"><span>'+(inm.modo==='refi'?(inm.refi.compraNueva?'Escribe el precio y el tipo del banco: el resto se calcula solo.':'Cuéntanos del crédito actual y el tipo del banco: el resto se calcula solo.'):'Escribe el precio, el plazo y el tipo del banco, y el ahorro mensual: el resto se calcula solo.')+'</span> <span>Para ajustar fechas, pagos o amortización extra, pulsa «Opciones avanzadas».</span></p>'+
@@ -1226,7 +1243,7 @@ function inmuebleOnClick(e){
     return true;
   }
   var resc=e.target.closest('[data-inm-escenario]');
-  if(resc){ var cardEsc=resc.closest('.inm-card'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
+  if(resc){ var cardEsc=document.querySelector('.inm-card[data-inm-card="'+resc.getAttribute('data-inm-cardopt')+'"]'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
     Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
   var rt=e.target.closest('[data-inm-quickfield]');
       if(rt){ var card=rt.closest('.inm-card'); var inp=card&&card.querySelector('[data-inm-field="'+rt.getAttribute('data-inm-quickfield')+'"]'); if(inp){ inp.value=rt.getAttribute('data-inm-quickval'); inp.dispatchEvent(new Event('input',{bubbles:true})); } return true; }
