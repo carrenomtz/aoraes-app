@@ -63,6 +63,7 @@ var SHELL_I18N_TABLE={
   'Cerrar sesión':['Sign out','Abmelden'], 'Antes de continuar, completa tu perfil.':['Before you continue, complete your profile.','Bevor du fortfährst, vervollständige dein Profil.'],
   'Tu cuenta se creó antes de que pidiéramos estos datos — solo hace falta esta vez.':['Your account was created before we asked for this — you only need to do it once.','Dein Konto wurde erstellt, bevor wir diese Angaben verlangt haben — das ist nur einmalig nötig.'],
   'Guardar y continuar':['Save and continue','Speichern und weiter'],
+  'No se pudo guardar tu perfil. Revisa que el nombre y el teléfono estén completos; si sigue igual, avisa al responsable del equipo con este código:':['Could not save your profile. Check that your name and phone are filled in; if it keeps failing, tell the team lead with this code:','Dein Profil konnte nicht gespeichert werden. Prüfe, ob Name und Telefon ausgefüllt sind; wenn es weiter fehlschlägt, melde dich mit diesem Code beim Teamverantwortlichen:'],
   'No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.':['Could not save. Check your connection and try again.','Konnte nicht gespeichert werden. Verbindung prüfen und erneut versuchen.'],
   'Análisis financiero y CRM':['Financial Analysis & CRM','Finanzanalyse & CRM'], 'Panel del asesor':['Advisor panel','Berater-Panel'],
   'Tu cartera de clientes':['Your client portfolio','Deine Kundenkartei'], '+ Nuevo cliente':['+ New client','+ Neuer Kunde'], 'Buscar clientes':['Search clients','Kunden suchen'],

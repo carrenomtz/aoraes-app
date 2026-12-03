@@ -387,7 +387,7 @@
        preguntas-medicas.html cuando corran embebidos) puedan guardar/leer sin conocer Firebase
        directamente. El apiKey de este bloque NO es secreto — Firebase lo diseña para vivir en
        el cliente; la seguridad real la dan las reglas de Firestore (solo cada usuario ve lo suyo). -->
-  <script src="./i18n.js?v=30ca4cca"></script>
+  <script src="./i18n.js?v=17d8565c"></script>
 <script src="./util.js?v=3e8fcffb"></script>
 <script src="./leads.js?v=28d53483"></script>
 <script src="./calc.js?v=f6d047a2"></script>
@@ -1115,7 +1115,18 @@
       btn.disabled = true;
       window.AORAES_CLOUD.completeProfile(name, phone).catch(function(err){
         console.error('AORAES cloud: fallo al completar el perfil', err);
-        errEl.textContent = 'No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.';
+        // Antes todo error decía «comprueba tu conexión»: un rechazo de permisos parecía un fallo de red
+        // y nadie podía saber qué pasó. Ahora solo los fallos de red hablan de conexión y el resto
+        // muestra su código, igual que el acceso y el alta.
+        var code = (err && err.code) || '';
+        var net = /unavailable|network|deadline-exceeded/.test(code);
+        errEl.textContent = net
+          ? 'No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.'
+          : 'No se pudo guardar tu perfil. Revisa que el nombre y el teléfono estén completos; si sigue igual, avisa al responsable del equipo con este código:';
+        if(!net){
+          var c = document.createElement('span'); c.className = 'auth-err-code';
+          c.textContent = ' [' + (code || 'sin código') + ']'; errEl.appendChild(c);
+        }
         errEl.hidden = false;
       }).finally(function(){ btn.disabled = false; });
     });
