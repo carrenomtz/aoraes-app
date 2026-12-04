@@ -62,3 +62,13 @@ test('los importes de las preguntas llevan separador de miles', ()=>{
   const h=vm.runInContext('inmuebleSituacionHTML(normalizeInmueble(rec))',c);
   assert.ok(h.indexOf('<b>32.800 €</b>')>0); assert.ok(h.indexOf('<b>3.000 €/mes</b>')>0);
 });
+test('las tarjetas de caso marcan el caso elegido solo mientras los datos coinciden', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000}}; c.APP_HOST.wsRec=c.rec;
+  const hSin=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(hSin.indexOf('✓ Elegido')<0, 'nada elegido al principio');
+  vm.runInContext('(function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleEscenarioBauspar("ahorrar",inmuebleFin(inm))); inm.escenarioElegido="ahorrar";})()',c);
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('✓ Elegido · Elegir: ahorrar y esperar')>0); assert.ok(h.indexOf('inm-cam-a inm-cam-sel')>0);
+  vm.runInContext('normalizeInmueble(rec).a.pagoAhorro=1',c);
+  assert.ok(vm.runInContext('inmuebleBlock(rec)',c).indexOf('✓ Elegido')<0, 'editar a mano lo desmarca');
+});

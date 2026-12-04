@@ -64,23 +64,26 @@ function inmuebleUpdateLiveBanco(){
 }
 
 // Bloque "¿Cuál es el caso de tu cliente?": cuatro escenarios de la tarifa Bauspar. Va en el paso ②, encima de las tarjetas.
-function inmuebleEscenariosHTML(opt,cfg,bausparsumme){
+function inmuebleEscenariosHTML(opt,cfg,bausparsumme,elegido){
   var bsCard=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0);
-  var btn=function(esc,texto){ return '<button type="button" data-inm-escenario="'+esc+'" data-inm-cardopt="'+opt+'" data-inm-bsum="'+bsCard+'">'+texto+'</button>'; };
+  // Un caso está «elegido» si fue el último que se pulsó y los datos siguen siendo los que ese caso fija (si se edita a mano, deja de estarlo).
+  var on=function(esc){ if(elegido!==esc) return false; var pt=inmuebleEscenarioBauspar(esc,bsCard); return Object.keys(pt).every(function(k){ return Number(cfg[k])===Number(pt[k]); }); };
+  var btn=function(esc,texto){ var sel=on(esc); return '<button type="button" data-inm-escenario="'+esc+'" data-inm-cardopt="'+opt+'" data-inm-bsum="'+bsCard+'" aria-pressed="'+(sel?'true':'false')+'"'+(sel?' class="on"':'')+'>'+(sel?'✓ Elegido · ':'')+texto+'</button>'; };
+  var camSel=function(esc){ return on(esc)?' inm-cam-sel':''; };
   // Tarjetas de caminos (etapa 3): la de Comprar pronto va primero, porque es la que más explica la financiación puente.
   var cards=
-    '<div class="inm-cam inm-cam-b"><h5>Comprar pronto</h5>'+
+    '<div class="inm-cam inm-cam-b'+camSel('intermedio')+camSel('comprar')+'"><h5>Comprar pronto</h5>'+
       '<p><b>Cómo funciona:</b> la Bausparkasse te adelanta el dinero hoy. Mientras tanto pagas intereses y construyes tu ahorro.</p>'+
       '<p><b>Ventaja:</b> vives en tu vivienda desde ya.</p>'+
       '<p><b>Condición:</b> sujeto a aprobación del crédito y garantías.</p>'+
       '<p class="inm-cam-q">¿Ya tiene el 40 % ahorrado?</p>'+
       btn('intermedio','Sí: Crédito intermedio')+btn('comprar','No: prefinanciación')+'</div>'+
-    '<div class="inm-cam inm-cam-a"><h5>Ahorrar y esperar</h5>'+
+    '<div class="inm-cam inm-cam-a'+camSel('ahorrar')+'"><h5>Ahorrar y esperar</h5>'+
       '<p><b>Cómo funciona:</b> ahorras cada mes. Cuando el contrato se asigna, recibes el préstamo Bauspar.</p>'+
       '<p><b>Ventaja:</b> la opción con menos intereses.</p>'+
       '<p><b>Condición:</b> hay que esperar a la asignación, que es estimada y no está garantizada.</p>'+
       btn('ahorrar','Elegir: ahorrar y esperar')+'</div>'+
-    '<div class="inm-cam inm-cam-c"><h5>Con el ahorro financiado</h5>'+
+    '<div class="inm-cam inm-cam-c'+camSel('financiado')+'"><h5>Con el ahorro financiado</h5>'+
       '<p><b>Cómo funciona:</b> también se presta el ahorro mínimo, así que el contrato es mayor de lo que necesitas.</p>'+
       '<p><b>Ventaja:</b> no hace falta tener ahorro previo.</p>'+
       '<p><b>Condición:</b> tiene costes adicionales. El cálculo de esta opción todavía es aproximado.</p>'+
@@ -1080,7 +1083,7 @@ function inmuebleBlock(rec){
       ])+
       '<div class="inm-adv">'+inmuebleCompareToggle(inm.comparar,(function(){ var e=(inm.estrategia==='b')?inm.b:inm.a; var pe=(inm.pagoIgual>0)?inm.pagoIgual:calcInmuebleOption(inmuebleFin(inm),e).cuotaAhorro; return inmuebleFin(inm)>0 && pe>calcInmuebleOption(inmuebleFin(inm),inm.banco).cuotaPrestamo+0.5; })(),inm.pagoIgual)+'</div>'+
       inmuebleCasosAporteHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm))+
-      inmuebleEscenariosHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm))+
+      inmuebleEscenariosHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm),inm.escenarioElegido)+
       '<div class="inm-grid">'+
         (inm.estrategia==='a'
           ?inmuebleOptionCard('a','Bausparvertrag · '+inmuebleEstNombre(inm.a),inm.a,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm))
@@ -1423,7 +1426,8 @@ function inmuebleOnClick(e){
   }
   var resc=e.target.closest('[data-inm-escenario]');
   if(resc){ var cardEsc=document.querySelector('.inm-card[data-inm-card="'+resc.getAttribute('data-inm-cardopt')+'"]'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
-    Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
+    Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } });
+    if(APP_HOST.wsRec){ normalizeInmueble(APP_HOST.wsRec).escenarioElegido=resc.getAttribute('data-inm-escenario'); inmuebleRedibujar(); scheduleInmuebleSave(); } return true; }
   var rUso=e.target.closest('[data-inm-uso]');
   if(rUso){ if(!APP_HOST.wsRec) return true; normalizeInmueble(APP_HOST.wsRec).usoPropio=(rUso.getAttribute('data-inm-uso')==='1'); inmuebleRedibujar(); scheduleInmuebleSave(); return true; }
   var rSug=e.target.closest('[data-inm-sugerir]');
