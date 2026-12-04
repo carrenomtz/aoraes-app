@@ -114,6 +114,10 @@ function inmuebleSituacionHTML(inm){
   var nota=!est?'':(tasa!=null
     ?'<p class="inm-eff-note"><span>Impuesto de transmisiones (Grunderwerbsteuer) de este estado: '+String(tasa).replace('.',',')+' %. Fuente: Finanzamt Brandenburg, tabla de todos los Länder (consulta 04.12.2026); conviene confirmarla con la ley de este Land. El % de gastos total (notaría, registro, agencia) no cambia solo.</span></p>'
     :'<p class="inm-eff-note"><span>Impuesto de transmisiones (Grunderwerbsteuer) de este estado: pendiente de verificar con fuente oficial. El % de gastos no cambia solo.</span></p>');
+  var dcl=inm.desdeCliente||{}, partes=[];
+  if(dcl.capital>0) partes.push('dinero propio '+eur(dcl.capital)+' (ahorro líquido —cuenta y Tagesgeld— menos 6 meses de gastos como reserva)');
+  if(dcl.ingreso>0) partes.push('ingresos netos del hogar '+eur(dcl.ingreso)+'/mes');
+  var notaAna=partes.length?'<p class="inm-eff-note"><span>Traído del análisis financiero del cliente: '+partes.join('; ')+'. Puedes cambiarlo; si no lo tocas, se actualiza con el análisis.</span></p>':'';
   function fila(pregunta, dato, sugKey, sugVal, sugTxt, unidad){
     var tiene=(dato>0);
     return '<div class="inm-q-row"><div class="inm-q-preg">'+pregunta+'</div>'+
@@ -126,6 +130,7 @@ function inmuebleSituacionHTML(inm){
     '<div class="inm-f"><span>¿La vivienda es para vivir ustedes mismos?</span><div class="inm-quick">'+
       '<button type="button" data-inm-uso="1" aria-pressed="'+(uso?'true':'false')+'">Sí, para vivir</button>'+
       '<button type="button" data-inm-uso="0" aria-pressed="'+(uso?'false':'true')+'">No: alquilar o invertir</button></div></div>'+
+    notaAna+
     (uso?'':'<p class="inm-eff-note"><span>Las cifras son las mismas. Los impuestos (por ejemplo, lo que se puede deducir en la declaración si se alquila) no están incluidos: pendiente de verificar con un asesor fiscal.</span></p>')+
     fila('¿Cuánto puede aportar al firmar (dinero propio)?', inm.capitalPropio, 'capital', sug.capital, eur(sug.capital)+' (20 % del precio)', ' €')+
     fila('¿Cuánto puede ahorrar cada mes en el Bausparvertrag?', est2.pagoAhorro, 'ahorro', sug.ahorro, eur(sug.ahorro)+'/mes (2 ‰ del contrato)', ' €/mes')+
@@ -1220,8 +1225,10 @@ function buildInmuebleInformeCore(rec){
   var limits='<div class="afa-inf-sec inm-inf-limits"><h4>Supuestos y límites</h4>'+inmuebleLimitsHTML(inm)+'</div>';
   // Primera hoja = resumen para el cliente (titular, gráfica y preguntas habituales); el detalle va detrás como anexo.
   var faq='<div class="afa-inf-sec inm-inf-faq"><h4>Preguntas habituales</h4>'+inmuebleFaqHTML()+'</div>';
+  // Fiscalidad aproximada (solo si el perfil fiscal tiene sueldo bruto): misma estimación orientativa que la pantalla, con sus avisos.
+  var fisc=(typeof fiscalEstimacionHTML==='function'&&rec.fiscal)?fiscalEstimacionHTML(rec.fiscal):'';
   var pages=[page(brand+P.frase+P.curvaSolo+faq),
-             page('<div class="inm-inf-data">'+inmuebleDatosHTML(inm)+'</div>'+(P.hitos||'')+(P.capacidad||'')+limits),
+             page('<div class="inm-inf-data">'+inmuebleDatosHTML(inm)+'</div>'+(P.hitos||'')+(P.capacidad||'')+fisc+limits),
              page('<div class="afa-inf-sec"><h4>Resultados</h4></div>'+P.cards)];
   _infRec=rec;
   return '<div class="inm-inf">'+pages.join('')+'</div>';

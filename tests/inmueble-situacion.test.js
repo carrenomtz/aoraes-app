@@ -45,3 +45,15 @@ test('la pregunta de uso no cambia las cifras; solo añade el aviso de impuestos
   assert.ok(hB.indexOf('pendiente de verificar con un asesor fiscal')>0);
   assert.ok(hA.indexOf('pendiente de verificar con un asesor fiscal')<0);
 });
+test('con análisis del cliente: la nota dice de dónde salen el capital (ahorro − 6 meses de gastos) y el ingreso', ()=>{
+  const c=cargar();
+  c.rec={inmueble:{precio:200000},data:{fields:{'sit:ahorroLiquido':'30000','inc:salarioNeto_A':'3000','exp:comida':'1000'}}};
+  c.APP_HOST.wsRec=c.rec;
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('Traído del análisis financiero del cliente')>0);
+  assert.strictEqual(c.rec.inmueble.capitalPropio,24000);
+});
+test('sin análisis no aparece la nota de origen', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000}}; c.APP_HOST.wsRec=c.rec;
+  assert.ok(vm.runInContext('inmuebleBlock(rec)',c).indexOf('Traído del análisis')<0);
+});

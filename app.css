@@ -1150,3 +1150,11 @@
 .inm-casos-tabla button{border:1px solid #E6DCC3;background:#fff;border-radius:8px;padding:6px 10px;font:600 13px Inter,sans-serif;color:#1B2A44;cursor:pointer}
 .inm-casos-tabla tr.on button{background:#1B2A44;color:#fff;border-color:#1B2A44}
 .inm-caso-eur{display:block;font-size:12px;color:#6b7280;font-weight:400;margin-top:2px}
+
+/* Estimación fiscal aproximada (pantalla e informe) */
+.fiscal-aprox{margin:10px 0;padding:12px 14px;border:1px solid var(--line-soft,#d9d3c3);border-radius:12px;background:#fff}
+.fiscal-aprox-cifras{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.fiscal-aprox-cifras>div{flex:1 1 140px;background:#f7f5ee;border-radius:10px;padding:8px 12px}
+.fiscal-aprox-cifras strong{display:block;font-size:17px}
+.fiscal-aprox-cifras span{font-size:12px;color:#5a6475}
+.fiscal-sup{margin:6px 0 0 18px;padding:0;font-size:12.5px;color:#6b5400}

@@ -60,5 +60,20 @@ test('con datos fiscales ya fijados (sin análisis): abierto con la estimación'
 });
 test('la estimación no aparece sin sueldo bruto', () => { assert.ok(!/Estimación fiscal aproximada/.test(card(conAnalisis()))); });
 
+// Informe imprimible: lleva la estimación fiscal solo si hay sueldo bruto en el perfil fiscal.
+console.log('\nInforme del proyecto inmobiliario');
+const ctxI = { console, localStorage: { getItem: () => null, setItem() {} }, window: stub, document: Object.assign({ visibilityState: 'visible', getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] }, stub), APP_HOST: { wsRec: null }, ayudaIcono: () => '', AYUDA_CAMPO: {} };
+vm.createContext(ctxI);
+['util.js', 'calc.js', 'ayuda.js', 'impuesto.js', 'fiscal.js', 'inmueble.js', 'fiscal-ui.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctxI, { filename: f }));
+test('el informe incluye la fiscalidad aproximada cuando hay sueldo bruto', () => {
+  ctxI.REC = Object.assign(perfil({ gross_salary_primary: 50000, marital_status: 'single' }), { id: 'c', name: 'Ana', inmueble: { precio: 200000 } });
+  const h = vm.runInContext('buildInmuebleInforme(REC)', ctxI);
+  assert.ok(/Estimación fiscal aproximada/.test(h)); assert.ok(/6\.894 €/.test(h));
+});
+test('el informe no la incluye sin datos fiscales', () => {
+  ctxI.REC = { id: 'd', name: 'Sin', inmueble: { precio: 200000 } };
+  assert.ok(!/Estimación fiscal aproximada/.test(vm.runInContext('buildInmuebleInforme(REC)', ctxI)));
+});
+
 console.log(`\n${passed} pass, ${failed} fail`);
 process.exit(failed ? 1 : 0);
