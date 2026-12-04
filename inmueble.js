@@ -90,14 +90,16 @@ function inmuebleEscenariosHTML(opt,cfg,bausparsumme){
     '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
 }
 // Situación de la futura propietaria: estado federal y uso. El estado (Bundesland) fija la Grunderwerbsteuer; la ciudad no cambia el impuesto.
-// Las tasas por estado NO están verificadas con fuente oficial: se dejan a null (⟦PENDIENTE⟧). Mientras sean null, el % de gastos no cambia solo.
+// Tasas por estado: tabla de la Finanzverwaltung de Brandeburgo (finanzamt.brandenburg.de, Grunderwerbsteuer, consultada el 04.12.2026).
+// Es una fuente oficial, pero de un solo Land que compara a todos: confirmar cada tasa con la ley de su Land (⟦PENDIENTE⟧).
+// Thüringen (5,0) se infiere de la tabla; Bayern no trae fecha. El % de gastos no cambia solo: la tasa es solo el impuesto.
 var INM_ESTADOS=[['BW','Baden-Württemberg'],['BY','Baviera'],['BE','Berlín'],['BB','Brandeburgo'],['HB','Bremen'],['HH','Hamburgo'],['HE','Hesse'],['MV','Mecklemburgo-Pomerania Occidental'],['NI','Baja Sajonia'],['NW','Renania del Norte-Westfalia'],['RP','Renania-Palatinado'],['SL','Sarre'],['SN','Sajonia'],['ST','Sajonia-Anhalt'],['SH','Schleswig-Holstein'],['TH','Turingia']];
-var INM_GRUNDERWERB={BW:null,BY:null,BE:null,BB:null,HB:null,HH:null,HE:null,MV:null,NI:null,NW:null,RP:null,SL:null,SN:null,ST:null,SH:null,TH:null};
+var INM_GRUNDERWERB={BW:5,BY:3.5,BE:6,BB:6.5,HB:5,HH:5.5,HE:6,MV:6,NI:5,NW:6.5,RP:5,SL:6.5,SN:5.5,ST:5,SH:6.5,TH:5};
 function inmuebleSituacionHTML(inm){
   var est=inm.estadoFederal||'', tasa=(est&&INM_GRUNDERWERB[est]!=null)?INM_GRUNDERWERB[est]:null, uso=(inm.usoPropio!==false);
-  var opts='<option value="">Elige el estado…</option>'+INM_ESTADOS.map(function(p){ return '<option value="'+p[0]+'"'+(est===p[0]?' selected':'')+'>'+esc(p[1])+'</option>'; }).join('');
+  var opts='<option value="">Elige el estado…</option>'+INM_ESTADOS.map(function(p){ var tp=INM_GRUNDERWERB[p[0]]; return '<option value="'+p[0]+'"'+(est===p[0]?' selected':'')+'>'+esc(p[1])+(tp!=null?' · '+String(tp).replace('.',',')+' %':'')+'</option>'; }).join('');
   var nota=!est?'':(tasa!=null
-    ?'<p class="inm-eff-note"><span>Impuesto de transmisiones (Grunderwerbsteuer) de este estado: '+String(tasa).replace('.',',')+' %.</span></p>'
+    ?'<p class="inm-eff-note"><span>Impuesto de transmisiones (Grunderwerbsteuer) de este estado: '+String(tasa).replace('.',',')+' %. Fuente: Finanzamt Brandenburg, tabla de todos los Länder (consulta 04.12.2026); conviene confirmarla con la ley de este Land. El % de gastos total (notaría, registro, agencia) no cambia solo.</span></p>'
     :'<p class="inm-eff-note"><span>Impuesto de transmisiones (Grunderwerbsteuer) de este estado: pendiente de verificar con fuente oficial. El % de gastos no cambia solo.</span></p>');
   return '<div class="inm-situ"><span class="inm-escenarios-tit">Antes de elegir: cuéntanos de la compra</span>'+
     '<label class="inm-f"><span>1. ¿En qué estado federal (Bundesland) está la vivienda?</span><select class="inm-inp" id="inm-estado">'+opts+'</select></label>'+nota+
