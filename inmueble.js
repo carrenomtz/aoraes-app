@@ -262,8 +262,9 @@ function inmuebleModeToggle(modo){
 // no tienen "anios" propio — los años de ahorro son los que quedan hasta la fecha de
 // refinanciación, calculados aparte — así que aquí se puede forzar con aniosOverride en vez de
 // leer un campo que en refi simplemente no existe (por eso salía "undefined años").
-function inmuebleEstNombre(cfg){
-  return (cfg.pct||0)+'% ahorro';
+// Con letra («Opción A · 40% ahorro») para que dos opciones con el mismo % de ahorro no se llamen igual en el selector y en las tarjetas.
+function inmuebleEstNombre(cfg,letra){
+  return (letra?'Opción '+letra+' · ':'')+(cfg.pct||0)+'% ahorro';
 }
 
 // Una sola estrategia Bausparvertrag a la vez frente al banco (no las dos fusionadas): deja
@@ -1075,29 +1076,29 @@ function inmuebleBlock(rec){
   var comb=(inm.modo==='refi'&&inm.refi.compraNueva);
   var body=(inm.modo==='refi')
     ? (comb?inmuebleTopFieldsHTML(inm):'<div class="inm-toprow inm-precio-row inm-adv"><label class="inm-f inm-precio"><span>Ingreso neto mensual del hogar (opcional)</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" id="inm-ingreso" value="'+(inm.ingresoNeto||'')+'" step="100" min="0" placeholder="0"><span class="inm-suf">€</span></span></label></div>')+'<div class="inm-cmp-wrap inm-simple-only"><span class="inm-cmp-lab">Opción de Bausparvertrag</span></div>'+inmuebleStrategyToggle(inm.refi.estrategia,[
-        {key:'refiA',label:inmuebleEstNombre(inm.refi.a)},
-        {key:'refiB',label:inmuebleEstNombre(inm.refi.b)}
+        {key:'refiA',label:inmuebleEstNombre(inm.refi.a,'A')},
+        {key:'refiB',label:inmuebleEstNombre(inm.refi.b,'B')}
       ])+
       '<div class="inm-grid">'+
         (comb?inmuebleOptionCard('banco','Compra con el banco',inm.banco,'La hipoteca con la que se compra hoy. Cuando termina el tipo fijo se refinancia: con banco a tipo de mercado, o con el Bausparvertrag.',undefined,inm):inmuebleRefiCurrentCard(inm.refi))+
         inmuebleOptionCard('refiBanco','Refinanciar con banco',inm.refi.banco,(comb?(inm.refi.mantenerCuota===false?'A tipo de mercado, sobre el saldo pendiente.':'A tipo de mercado, sobre el saldo pendiente. Mantiene la misma cuota que ya se paga; cambia el plazo o el pago si quieres otra cosa.'):'A tipo de mercado, sobre el saldo pendiente.'),undefined,inm)+
         (inm.refi.estrategia==='refiA'
-          ?inmuebleOptionCard('refiA','Badenia · '+inmuebleEstNombre(inm.refi.a),inm.refi.a,'Ahorro en paralelo hasta la fecha de refinanciación.',inm.refi.importeOriginal)
-          :inmuebleOptionCard('refiB','Badenia · '+inmuebleEstNombre(inm.refi.b),inm.refi.b,'Ahorro en paralelo hasta la fecha de refinanciación.',inm.refi.importeOriginal))+
+          ?inmuebleOptionCard('refiA','Badenia · '+inmuebleEstNombre(inm.refi.a,'A'),inm.refi.a,'Ahorro en paralelo hasta la fecha de refinanciación.',inm.refi.importeOriginal)
+          :inmuebleOptionCard('refiB','Badenia · '+inmuebleEstNombre(inm.refi.b,'B'),inm.refi.b,'Ahorro en paralelo hasta la fecha de refinanciación.',inm.refi.importeOriginal))+
       '</div>'+
       '<div id="inm-results-wrap">'+(comb?inmuebleFinLine(inm):'')+inmuebleRefiResultsHTML(inm.refi,false,inm)+'</div>'
     : '<div class="inm-paso"><b>①</b> La vivienda</div>'+inmuebleTopFieldsHTML(inm)+'<div class="inm-paso"><b>②</b> Bauspar frente al banco</div>'+inmuebleSituacionHTML(inm)+
       '<div class="inm-cmp-wrap inm-simple-only"><span class="inm-cmp-lab">Opción de Bausparvertrag</span></div>'+inmuebleStrategyToggle(inm.estrategia,[
-        {key:'a',label:inmuebleEstNombre(inm.a)},
-        {key:'b',label:inmuebleEstNombre(inm.b)}
+        {key:'a',label:inmuebleEstNombre(inm.a,'A')},
+        {key:'b',label:inmuebleEstNombre(inm.b,'B')}
       ])+
       '<div class="inm-adv">'+inmuebleCompareToggle(inm.comparar,(function(){ var e=(inm.estrategia==='b')?inm.b:inm.a; var pe=(inm.pagoIgual>0)?inm.pagoIgual:calcInmuebleOption(inmuebleFin(inm),e).cuotaAhorro; return inmuebleFin(inm)>0 && pe>calcInmuebleOption(inmuebleFin(inm),inm.banco).cuotaPrestamo+0.5; })(),inm.pagoIgual)+'</div>'+
       inmuebleCasosAporteHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm))+
       inmuebleEscenariosHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm),inm.escenarioElegido)+
       '<div class="inm-grid">'+
         (inm.estrategia==='a'
-          ?inmuebleOptionCard('a','Bausparvertrag · '+inmuebleEstNombre(inm.a),inm.a,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm))
-          :inmuebleOptionCard('b','Bausparvertrag · '+inmuebleEstNombre(inm.b),inm.b,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm)))+
+          ?inmuebleOptionCard('a','Bausparvertrag · '+inmuebleEstNombre(inm.a,'A'),inm.a,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm))
+          :inmuebleOptionCard('b','Bausparvertrag · '+inmuebleEstNombre(inm.b,'B'),inm.b,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm)))+
         inmuebleOptionCard('banco','Banco directo',inm.banco,'Sin fase de ahorro: se financia el 100% desde el inicio. En la práctica alemana el tipo solo suele fijarse (Zinsbindung) durante parte del plazo, no todo — ver aviso más abajo.',undefined,inm)+
       '</div>'+
       '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleResultadoCompraHTML(inm,_inmAdv)+'</div>';

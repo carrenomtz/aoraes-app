@@ -72,3 +72,9 @@ test('las tarjetas de caso marcan el caso elegido solo mientras los datos coinci
   vm.runInContext('normalizeInmueble(rec).a.pagoAhorro=1',c);
   assert.ok(vm.runInContext('inmuebleBlock(rec)',c).indexOf('✓ Elegido')<0, 'editar a mano lo desmarca');
 });
+test('las dos opciones de Bausparvertrag llevan nombre distinto aunque tengan el mismo % de ahorro', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,a:{pct:40},b:{pct:40}}}; c.APP_HOST.wsRec=c.rec;
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('>Opción A · 40% ahorro</button>')>0); assert.ok(h.indexOf('>Opción B · 40% ahorro</button>')>0);
+  assert.ok(h.indexOf('Bausparvertrag · Opción A · 40% ahorro')>0 || h.indexOf('Bausparvertrag · Opción B · 40% ahorro')>0);
+});
