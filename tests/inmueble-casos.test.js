@@ -38,7 +38,11 @@ test('cada caso de aportación trae su panel «Ver el camino» con los mismos n�
   for(const f of ['calc.js','inmueble.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),ctx,{filename:f});
   ctx.rec={inmueble:{precio:200000}};
   const h=vm.runInContext('inmuebleBlock(rec)',ctx);
-  assert.strictEqual((h.match(/<tr class="inm-caso-camino">/g)||[]).length,4);
+  assert.strictEqual((h.match(/<tr class="inm-caso-camino">/g)||[]).length,5);   // los 4 casos + «Ahorro financiado»
   assert.ok(h.indexOf('Ver el camino de «Todo el 40 %» paso a paso')>0);
   assert.ok(h.indexOf('Contrato de 200.000 €: ahorro de 80.000 € más préstamo Bauspar de 120.000 €')>0);
+  // Ahorro financiado: misma espera que «Todo el 40 %» (43 meses) + intereses de financiar 80.000 € al 3,5 % (banco directo): 80.000·3,5/1200·43 = 10.033 €
+  assert.ok(h.indexOf('Ahorro financiado')>0 && h.indexOf('0 € propios')>0);
+  assert.ok(h.indexOf('31.533 €')>0, 'intereses = puente 21.500 + financiación del ahorro 10.033');
+  assert.ok(h.indexOf('Supuesto por confirmar con Badenia')>0);
 });

@@ -90,7 +90,7 @@ function inmuebleEscenariosHTML(opt,cfg,bausparsumme,elegido){
       btn('financiado','Elegir: con el ahorro financiado')+'</div>';
   return '<div class="inm-escenarios"><span class="inm-escenarios-tit">¿Cuál es el caso de tu cliente?'+ayudaIcono('escenarios')+'</span>'+
     '<div class="inm-cams">'+cards+'</div>'+
-    '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
+    '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» da hoy las mismas cifras que el crédito intermedio: el coste de financiar el 40 % del ahorro se ve aparte, en la fila «Ahorro financiado» de la tabla «¿Cuánto aporta de golpe?».</span></p></div>';
 }
 // Situación de la futura propietaria: estado federal y uso. El estado (Bundesland) fija la Grunderwerbsteuer; la ciudad no cambia el impuesto.
 // Tasas por estado: tabla de la Finanzverwaltung de Brandeburgo (finanzamt.brandenburg.de, Grunderwerbsteuer, consultada el 04.12.2026).
@@ -153,7 +153,7 @@ function inmuebleCasoAporte(k,bausparsumme){
   if(caso.f===1) return inmuebleEscenarioBauspar('intermedio',s);
   return Object.assign(inmuebleEscenarioBauspar('comprar',s),{aportacionInicial:Math.round(s*T.pct/100*caso.f), pagoAhorro:Math.round(s*INM_CASOS_AHORRO_PERMIL/1000)});
 }
-function inmuebleCasosAporteHTML(opt,cfg,bausparsumme){
+function inmuebleCasosAporteHTML(opt,cfg,bausparsumme,tasaFin){
   var bs=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0);
   if(!(bs>0)) return '';
   var com=(cfg.comision>=0?cfg.comision:INM_TARIFA_BAUSPAR.comision)/100*bs;
@@ -174,6 +174,22 @@ function inmuebleCasosAporteHTML(opt,cfg,bausparsumme){
           '</ol><p class="inm-eff-note"><span>Estimación: la asignación no está garantizada y la compra está sujeta a la aprobación del crédito.</span></p></details></td></tr>';
       })();
   }).join('');
+  // Quinto caso: el 40 % del ahorro también se financia (0 € propios salvo la comisión). Supuesto del modelo, por confirmar con Badenia:
+  // se pide prestado a un tipo de banco, solo intereses hasta la asignación, y el ahorro del contrato lo devuelve al asignarse.
+  // Misma espera y mismo préstamo Bauspar que «Todo el 40 %»; añade los intereses de esa financiación. No toca el cálculo del Bausparvertrag.
+  (function(){
+    var tf=Math.max(0,tasaFin||0), pT=inmuebleCasoAporte('todo',bs), rT=calcInmuebleOption(bs,Object.assign({},cfg,pT)), mT=rT.mesesAhorro||0;
+    var ahorroF=bs*(cfg.pct>=0?cfg.pct:INM_TARIFA_BAUSPAR.pct)/100, finMes=ahorroF*tf/1200, finTot=finMes*mT, puenteMesT=bs*(pT.interesPuente||0)/1200, puenteT=inmuebleCostePuente(bs,pT.interesPuente||0,mT);
+    var li=function(cuando,txt){ return '<li><b>'+cuando+'</b><span>'+txt+'</span></li>'; };
+    filas+='<tr class="inm-caso-fin"><td><span class="inm-caso-lab">Ahorro financiado</span><span class="inm-caso-eur">0 € propios</span></td>'+
+      '<td>'+eur(com)+'</td><td>'+inmuebleAnios(mT)+'</td><td>'+eur(puenteMesT+finMes)+'</td><td>'+eur(puenteT+finTot)+'</td><td>'+inmuebleAnios(mT+(rT.mesesPrestamo||0))+'</td></tr>'+
+      '<tr class="inm-caso-camino"><td colspan="6"><details><summary>Ver el camino de «Ahorro financiado» paso a paso</summary><ol class="inm-caso-pasos">'+
+        li('Hoy · firmas y compras','Pones solo la comisión de apertura ('+eur(com)+'). Una financiación inicial paga la vivienda y otra financia el ahorro mínimo del contrato ('+eur(ahorroF)+').')+
+        li('Durante '+inmuebleAnios(mT)+' · esperas la asignación','Pagas ≈ '+eur(puenteMesT+finMes)+' al mes: '+eur(puenteMesT)+' de intereses de la financiación inicial + '+eur(finMes)+' de intereses de financiar el ahorro (al '+String(tf).replace('.',',')+' %). Intereses en total: '+eur(puenteT+finTot)+'.')+
+        li('Se asigna tu contrato','El ahorro del contrato ('+eur(ahorroF)+') devuelve la financiación del ahorro. Queda el préstamo Bauspar de '+eur(bs-ahorroF)+', que sustituye a la financiación inicial.')+
+        li('Después · '+inmuebleAnios(rT.mesesPrestamo||0)+' pagando tu préstamo','Pagas '+eur(rT.cuotaPrestamo||0)+' al mes. Desde hoy, '+inmuebleAnios(mT+(rT.mesesPrestamo||0))+' en total.')+
+      '</ol><p class="inm-eff-note"><span>Supuesto por confirmar con Badenia: el ahorro se financia a un tipo de banco (el del banco directo de esta herramienta, '+String(tf).replace('.',',')+' %), solo intereses hasta la asignación. La asignación no está garantizada.</span></p></details></td></tr>';
+  })();
   return '<div class="inm-casos"><span class="inm-escenarios-tit">¿Cuánto aporta de golpe?'+ayudaIcono('aporte')+'</span>'+
     '<p class="inm-eff-note"><span>Si compra hoy, cuanto más aporta al firmar, menos espera y menos intereses paga mientras tanto. Lo que no aporta de golpe, lo ahorra al mes (2 ‰ del contrato: '+eur(Math.round(bs*INM_CASOS_AHORRO_PERMIL/1000))+'). Los costes de apertura ('+String(cfg.comision>=0?cfg.comision:INM_TARIFA_BAUSPAR.comision).replace('.',',')+' %: '+eur(com)+') se suman al primer pago.</span></p>'+
     '<div class="inm-casos-scroll"><table class="inm-casos-tabla"><thead><tr><th>Aporta de golpe</th><th>Dinero el primer día</th><th>Espera</th><th>Al mes mientras espera</th><th>Intereses del puente</th><th>Total hasta terminar</th></tr></thead><tbody>'+filas+'</tbody></table></div>'+
@@ -1093,7 +1109,7 @@ function inmuebleBlock(rec){
         {key:'b',label:inmuebleEstNombre(inm.b,'B')}
       ])+
       '<div class="inm-adv">'+inmuebleCompareToggle(inm.comparar,(function(){ var e=(inm.estrategia==='b')?inm.b:inm.a; var pe=(inm.pagoIgual>0)?inm.pagoIgual:calcInmuebleOption(inmuebleFin(inm),e).cuotaAhorro; return inmuebleFin(inm)>0 && pe>calcInmuebleOption(inmuebleFin(inm),inm.banco).cuotaPrestamo+0.5; })(),inm.pagoIgual)+'</div>'+
-      inmuebleCasosAporteHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm))+
+      inmuebleCasosAporteHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm),inm.banco.interesPrestamo)+
       inmuebleEscenariosHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm),inm.escenarioElegido)+
       '<div class="inm-grid">'+
         (inm.estrategia==='a'

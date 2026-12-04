@@ -1179,3 +1179,4 @@
 .inm-caso-pasos li{display:flex; flex-direction:column; gap:2px; margin:0 0 12px; font-size:13.5px}
 .inm-caso-pasos li b{font-size:13px; color:var(--navy)}
 .inm-caso-pasos li span{color:#44505f}
+.inm-caso-lab{display:inline-block;border:1px dashed #E6DCC3;border-radius:8px;padding:6px 10px;font:600 13px Inter,sans-serif;color:#1B2A44}
