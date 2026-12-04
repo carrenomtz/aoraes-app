@@ -1,0 +1,33 @@
+// Preguntas de situación antes de las tarjetas (estado federal y uso). La tasa por estado está pendiente: no debe cambiar el % de gastos.
+const test=require('node:test'), assert=require('node:assert'), vm=require('vm'), fs=require('fs'), path=require('path');
+function cargar(){
+  const root=path.join(__dirname,'..');
+  const ctx={console,Math,Date,JSON,Object,Array,String,Number,isNaN,parseFloat,parseInt,RegExp,Error,setTimeout,clearTimeout,
+    localStorage:{getItem:()=>null,setItem(){}},window:{addEventListener(){}},
+    document:{addEventListener(){},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]},APP_HOST:{wsRec:null},
+    esc:s=>String(s==null?'':s),eur:n=>Math.round(n)+' €',ayudaIcono:()=>'',AYUDA_CAMPO:{}};
+  vm.createContext(ctx);
+  for(const f of ['calc.js','inmueble.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+  return ctx;
+}
+test('el bloque de preguntas sale antes de las tarjetas y trae los 16 estados', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000}};
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('inm-situ')>0 && h.indexOf('inm-situ')<h.indexOf('¿Cuál es el caso de tu cliente?'), 'preguntas antes de las tarjetas');
+  assert.strictEqual((h.match(/<option value="[A-Z]{2}">/g)||[]).length, 16);
+});
+test('sin tasa verificada el % de gastos no cambia al elegir estado', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,gastosPct:12}};
+  vm.runInContext('normalizeInmueble(rec).estadoFederal="BY"',c);
+  assert.strictEqual(c.rec.inmueble.gastosPct,12);
+  assert.strictEqual(c.rec.inmueble.estadoFederal,'BY');
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('pendiente de verificar')>0);
+});
+test('uso no propio muestra el aviso de Bauspar solo para vivienda', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,usoPropio:false}};
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('solo financia vivienda para uso propio')>0);
+  c.rec={inmueble:{precio:200000,usoPropio:true}};
+  assert.strictEqual(vm.runInContext('inmuebleBlock(rec)',c).indexOf('solo financia vivienda')>0, false);
+});

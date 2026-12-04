@@ -89,6 +89,24 @@ function inmuebleEscenariosHTML(opt,cfg,bausparsumme){
     '<div class="inm-cams">'+cards+'</div>'+
     '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
 }
+// Situación de la futura propietaria: estado federal y uso. El estado (Bundesland) fija la Grunderwerbsteuer; la ciudad no cambia el impuesto.
+// Las tasas por estado NO están verificadas con fuente oficial: se dejan a null (⟦PENDIENTE⟧). Mientras sean null, el % de gastos no cambia solo.
+var INM_ESTADOS=[['BW','Baden-Württemberg'],['BY','Baviera'],['BE','Berlín'],['BB','Brandeburgo'],['HB','Bremen'],['HH','Hamburgo'],['HE','Hesse'],['MV','Mecklemburgo-Pomerania Occidental'],['NI','Baja Sajonia'],['NW','Renania del Norte-Westfalia'],['RP','Renania-Palatinado'],['SL','Sarre'],['SN','Sajonia'],['ST','Sajonia-Anhalt'],['SH','Schleswig-Holstein'],['TH','Turingia']];
+var INM_GRUNDERWERB={BW:null,BY:null,BE:null,BB:null,HB:null,HH:null,HE:null,MV:null,NI:null,NW:null,RP:null,SL:null,SN:null,ST:null,SH:null,TH:null};
+function inmuebleSituacionHTML(inm){
+  var est=inm.estadoFederal||'', tasa=(est&&INM_GRUNDERWERB[est]!=null)?INM_GRUNDERWERB[est]:null, uso=(inm.usoPropio!==false);
+  var opts='<option value="">Elige el estado…</option>'+INM_ESTADOS.map(function(p){ return '<option value="'+p[0]+'"'+(est===p[0]?' selected':'')+'>'+esc(p[1])+'</option>'; }).join('');
+  var nota=!est?'':(tasa!=null
+    ?'<p class="inm-eff-note"><span>Impuesto de transmisiones (Grunderwerbsteuer) de este estado: '+String(tasa).replace('.',',')+' %.</span></p>'
+    :'<p class="inm-eff-note"><span>Impuesto de transmisiones (Grunderwerbsteuer) de este estado: pendiente de verificar con fuente oficial. El % de gastos no cambia solo.</span></p>');
+  return '<div class="inm-situ"><span class="inm-escenarios-tit">Antes de elegir: cuéntanos de la compra</span>'+
+    '<label class="inm-f"><span>1. ¿En qué estado federal (Bundesland) está la vivienda?</span><select class="inm-inp" id="inm-estado">'+opts+'</select></label>'+nota+
+    '<div class="inm-f"><span>2. ¿La vivienda es para vivir ustedes mismos?</span><div class="inm-quick">'+
+      '<button type="button" data-inm-uso="1" aria-pressed="'+(uso?'true':'false')+'">Sí, para vivir</button>'+
+      '<button type="button" data-inm-uso="0" aria-pressed="'+(uso?'false':'true')+'">No: alquilar o invertir</button></div></div>'+
+    (uso?'':'<p class="inm-res-warn"><span>El Bausparvertrag solo financia vivienda para uso propio (así lo recoge el deck de formación de Badenia). Para alquilar o invertir, este cálculo no aplica: usa la comparación con el banco.</span></p>')+
+    '</div>';
+}
 // «¿Cuánto aporta de golpe?»: cuatro casos para quien compra hoy con Bausparvertrag. Aporta una parte del 40 % de ahorro de una vez
 // (todo, la mitad, una cuarta parte o nada) y el resto lo ahorra al mes (2 ‰ del contrato). Solo rellena campos que ya existen
 // (aportación inicial, ahorro al mes, interés del puente) con el mismo mecanismo que los escenarios; no cambia ningún cálculo.
@@ -1024,7 +1042,7 @@ function inmuebleBlock(rec){
           :inmuebleOptionCard('refiB','Badenia · '+inmuebleEstNombre(inm.refi.b),inm.refi.b,'Ahorro en paralelo hasta la fecha de refinanciación.',inm.refi.importeOriginal))+
       '</div>'+
       '<div id="inm-results-wrap">'+(comb?inmuebleFinLine(inm):'')+inmuebleRefiResultsHTML(inm.refi,false,inm)+'</div>'
-    : '<div class="inm-paso"><b>①</b> La vivienda</div>'+inmuebleTopFieldsHTML(inm)+'<div class="inm-paso"><b>②</b> Bauspar frente al banco</div>'+
+    : '<div class="inm-paso"><b>①</b> La vivienda</div>'+inmuebleTopFieldsHTML(inm)+'<div class="inm-paso"><b>②</b> Bauspar frente al banco</div>'+inmuebleSituacionHTML(inm)+
       '<div class="inm-cmp-wrap inm-simple-only"><span class="inm-cmp-lab">Opción de Bausparvertrag</span></div>'+inmuebleStrategyToggle(inm.estrategia,[
         {key:'a',label:inmuebleEstNombre(inm.a)},
         {key:'b',label:inmuebleEstNombre(inm.b)}
@@ -1359,6 +1377,8 @@ function inmuebleOnClick(e){
   var resc=e.target.closest('[data-inm-escenario]');
   if(resc){ var cardEsc=document.querySelector('.inm-card[data-inm-card="'+resc.getAttribute('data-inm-cardopt')+'"]'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
     Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
+  var rUso=e.target.closest('[data-inm-uso]');
+  if(rUso){ if(!APP_HOST.wsRec) return true; normalizeInmueble(APP_HOST.wsRec).usoPropio=(rUso.getAttribute('data-inm-uso')==='1'); var secU=document.getElementById('sec-inmueble'); if(secU) secU.innerHTML=inmuebleBlock(APP_HOST.wsRec); scheduleInmuebleSave(); return true; }
   var rcaso=e.target.closest('[data-inm-caso]');
   if(rcaso){ var cardCaso=document.querySelector('.inm-card[data-inm-card="'+rcaso.getAttribute('data-inm-cardopt')+'"]'); var patchC=inmuebleCasoAporte(rcaso.getAttribute('data-inm-caso'),parseFloat(rcaso.getAttribute('data-inm-bsum'))||0);
     Object.keys(patchC).forEach(function(k){ var inpC=cardCaso&&cardCaso.querySelector('[data-inm-field="'+k+'"]'); if(inpC){ inpC.value=patchC[k]; inpC.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
@@ -1463,7 +1483,8 @@ function inmuebleMarcarRango(el,recortado,valor){
 }
 function inmuebleOnInput(e){
   var t=e.target;
-  if(typeof fiscalOnInput==='function'&&fiscalOnInput(e)) return true;   // perfil fiscal (fiscal-ui.js)
+  if(typeof fiscalOnInput==='function'&&fiscalOnInput(e)) return true;
+  if(t.id==='inm-estado'){ if(!APP_HOST.wsRec) return true; normalizeInmueble(APP_HOST.wsRec).estadoFederal=t.value; var secE=document.getElementById('sec-inmueble'); if(secE) secE.innerHTML=inmuebleBlock(APP_HOST.wsRec); scheduleInmuebleSave(); return true; }   // perfil fiscal (fiscal-ui.js)
   if(t.id==='inm-curva-tipos'){
     // Cuotas de las líneas de la gráfica para el modo elegido: "800; 1000; 1200" (hasta 4; vacío = automáticas). Lo no interpretable se ignora hasta que haya algo válido.
     if(!APP_HOST.wsRec) return true;
