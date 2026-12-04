@@ -1298,7 +1298,7 @@ function presOpen(rec){
 function presClose(){
   var ov=document.getElementById('inm-pres'); if(ov.hidden) return; ov.hidden=true;
   _presRawPago={};
-  var secP=document.getElementById('sec-inmueble'); if(secP&&APP_HOST.wsRec) secP.innerHTML=inmuebleBlock(APP_HOST.wsRec);
+  inmuebleRedibujar();
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
   // Devuelve el foco a lo que abrió la presentación (el bloque se vuelve a pintar, así que se busca el botón por su id).
   var op=_presOpener&&_presOpener.id?document.getElementById(_presOpener.id):null; _presOpener=null; if(op) try{ op.focus(); }catch(e){}
@@ -1315,6 +1315,18 @@ function inmuebleMarcarCapital(inm){
   var n=inmuebleCapitalNivel(inm).nivel;
   ['rojo','amarillo','verde'].forEach(function(x){ el.classList.toggle('cap-'+x,x===n); });
   var t=inmuebleCapitalTitulo(inm); if(t) el.setAttribute('title',t.slice(8,-1)); else el.removeAttribute('title');
+}
+// Redibuja el bloque entero conservando lo que la persona tenía abierto (los details: «Ver detalle», gastos, fiscal…) y la posición de la página.
+// Antes cada clic (cambiar la línea de la gráfica, elegir un Bausparvertrag…) lo pintaba todo de nuevo y volvía a cerrar el detalle.
+function inmuebleRedibujar(){
+  var sec=document.getElementById('sec-inmueble'); if(!sec||!APP_HOST.wsRec) return;
+  var y=window.pageYOffset, estado={}, vistos={};
+  function clave(d){ var b=d.id||d.className; vistos[b]=(vistos[b]||0)+1; return b+'#'+vistos[b]; }
+  Array.prototype.forEach.call(sec.querySelectorAll('details'),function(d){ estado[clave(d)]=d.open; });
+  sec.innerHTML=inmuebleBlock(APP_HOST.wsRec);
+  vistos={};
+  Array.prototype.forEach.call(sec.querySelectorAll('details'),function(d){ var k=clave(d); if(k in estado) d.open=estado[k]; });
+  window.scrollTo(0,y);
 }
 function refreshInmuebleResults(){
   if(!APP_HOST.wsRec||!APP_HOST.wsRec.inmueble) return;
@@ -1375,7 +1387,7 @@ function inmuebleOnClick(e){
   if(cModo){
     if(!APP_HOST.wsRec||!APP_HOST.wsRec.inmueble) return true;
     inmuebleSetCurvaModo(normalizeInmueble(APP_HOST.wsRec),cModo.getAttribute('data-curva-modo'));
-    var secCm=document.getElementById('sec-inmueble'); if(secCm) secCm.innerHTML=inmuebleBlock(APP_HOST.wsRec);
+    inmuebleRedibujar();
     scheduleInmuebleSave();
     return true;
   }
@@ -1387,7 +1399,7 @@ function inmuebleOnClick(e){
     if(sugU&&sugU.tope>0){
       var cfgU=(inmU.modo==='refi')?((inmU.refi.estrategia==='refiB')?inmU.refi.b:inmU.refi.a):((inmU.estrategia==='b')?inmU.b:inmU.a);
       cfgU.pagoAhorro=sugU.tope;
-      var secU=document.getElementById('sec-inmueble'); if(secU) secU.innerHTML=inmuebleBlock(APP_HOST.wsRec);
+      inmuebleRedibujar();
       scheduleInmuebleSave();
     }
     return true;
@@ -1404,11 +1416,11 @@ function inmuebleOnClick(e){
   if(resc){ var cardEsc=document.querySelector('.inm-card[data-inm-card="'+resc.getAttribute('data-inm-cardopt')+'"]'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
     Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
   var rUso=e.target.closest('[data-inm-uso]');
-  if(rUso){ if(!APP_HOST.wsRec) return true; normalizeInmueble(APP_HOST.wsRec).usoPropio=(rUso.getAttribute('data-inm-uso')==='1'); var secU=document.getElementById('sec-inmueble'); if(secU) secU.innerHTML=inmuebleBlock(APP_HOST.wsRec); scheduleInmuebleSave(); return true; }
+  if(rUso){ if(!APP_HOST.wsRec) return true; normalizeInmueble(APP_HOST.wsRec).usoPropio=(rUso.getAttribute('data-inm-uso')==='1'); inmuebleRedibujar(); scheduleInmuebleSave(); return true; }
   var rSug=e.target.closest('[data-inm-sugerir]');
   if(rSug){ if(!APP_HOST.wsRec) return true; var inmS=normalizeInmueble(APP_HOST.wsRec), v=parseFloat(rSug.getAttribute('data-inm-valor'))||0, k=rSug.getAttribute('data-inm-sugerir');
     if(k==='capital') inmS.capitalPropio=v; else if(k==='ingreso') inmS.ingresoNeto=v; else if(k==='gastos') inmS.gastosPct=v; else if(k==='ahorro') ((inmS.estrategia==='b')?inmS.b:inmS.a).pagoAhorro=v;
-    var secS=document.getElementById('sec-inmueble'); if(secS) secS.innerHTML=inmuebleBlock(APP_HOST.wsRec); scheduleInmuebleSave(); return true; }
+    inmuebleRedibujar(); scheduleInmuebleSave(); return true; }
   var rcaso=e.target.closest('[data-inm-caso]');
   if(rcaso){ var cardCaso=document.querySelector('.inm-card[data-inm-card="'+rcaso.getAttribute('data-inm-cardopt')+'"]'); var patchC=inmuebleCasoAporte(rcaso.getAttribute('data-inm-caso'),parseFloat(rcaso.getAttribute('data-inm-bsum'))||0);
     Object.keys(patchC).forEach(function(k){ var inpC=cardCaso&&cardCaso.querySelector('[data-inm-field="'+k+'"]'); if(inpC){ inpC.value=patchC[k]; inpC.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
@@ -1429,7 +1441,7 @@ function inmuebleOnClick(e){
         if(!APP_HOST.wsRec) return true;
         normalizeInmueble(APP_HOST.wsRec).cuando=cuB.getAttribute('data-inm-cuando');
         normalizeInmueble(APP_HOST.wsRec);
-        var secC=document.getElementById('sec-inmueble'); if(secC) secC.innerHTML=inmuebleBlock(APP_HOST.wsRec);
+        inmuebleRedibujar();
         scheduleInmuebleSave();
         return true;
       }
@@ -1440,7 +1452,7 @@ function inmuebleOnClick(e){
         if(actG==='on'){ inmGB.gastos=inmuebleGastosTipicos(inmGB.bundesland||''); }
         else if(actG==='tipico'){ inmGB.gastos=inmuebleGastosTipicos(inmGB.bundesland||''); }
         else if(actG==='off'){ delete inmGB.gastos; }
-        var secG=document.getElementById('sec-inmueble'); if(secG) secG.innerHTML=inmuebleBlock(APP_HOST.wsRec);
+        inmuebleRedibujar();
         scheduleInmuebleSave();
         return true;
       }
@@ -1448,7 +1460,7 @@ function inmuebleOnClick(e){
       if(cm){
         if(!APP_HOST.wsRec) return true;
         normalizeInmueble(APP_HOST.wsRec).comparar=(cm.getAttribute('data-inm-cmp')==='igual')?'igual':'real';
-        var sec3=document.getElementById('sec-inmueble'); if(sec3) sec3.innerHTML=inmuebleBlock(APP_HOST.wsRec);
+        inmuebleRedibujar();
         scheduleInmuebleSave();
         return true;
       }
@@ -1457,7 +1469,7 @@ function inmuebleOnClick(e){
         if(!APP_HOST.wsRec) return true;
         var inmSt=normalizeInmueble(APP_HOST.wsRec), key=st.getAttribute('data-inm-strategy');
         if(key==='refiA'||key==='refiB') inmSt.refi.estrategia=key; else inmSt.estrategia=key;
-        var sec2=document.getElementById('sec-inmueble'); if(sec2) sec2.innerHTML=inmuebleBlock(APP_HOST.wsRec);
+        inmuebleRedibujar();
         scheduleInmuebleSave();
         return true;
       }
@@ -1514,7 +1526,7 @@ function inmuebleMarcarRango(el,recortado,valor){
 function inmuebleOnInput(e){
   var t=e.target;
   if(typeof fiscalOnInput==='function'&&fiscalOnInput(e)) return true;
-  if(t.id==='inm-estado'){ if(!APP_HOST.wsRec) return true; normalizeInmueble(APP_HOST.wsRec).estadoFederal=t.value; var secE=document.getElementById('sec-inmueble'); if(secE) secE.innerHTML=inmuebleBlock(APP_HOST.wsRec); scheduleInmuebleSave(); return true; }   // perfil fiscal (fiscal-ui.js)
+  if(t.id==='inm-estado'){ if(!APP_HOST.wsRec) return true; normalizeInmueble(APP_HOST.wsRec).estadoFederal=t.value; inmuebleRedibujar(); scheduleInmuebleSave(); return true; }   // perfil fiscal (fiscal-ui.js)
   if(t.id==='inm-curva-tipos'){
     // Cuotas de las líneas de la gráfica para el modo elegido: "800; 1000; 1200" (hasta 4; vacío = automáticas). Lo no interpretable se ignora hasta que haya algo válido.
     if(!APP_HOST.wsRec) return true;
