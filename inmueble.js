@@ -106,7 +106,7 @@ function inmuebleSituacionHTML(inm){
     '<div class="inm-f"><span>2. ¿La vivienda es para vivir ustedes mismos?</span><div class="inm-quick">'+
       '<button type="button" data-inm-uso="1" aria-pressed="'+(uso?'true':'false')+'">Sí, para vivir</button>'+
       '<button type="button" data-inm-uso="0" aria-pressed="'+(uso?'false':'true')+'">No: alquilar o invertir</button></div></div>'+
-    (uso?'':'<p class="inm-res-warn"><span>El Bausparvertrag solo financia vivienda para uso propio (así lo recoge el deck de formación de Badenia). Para alquilar o invertir, este cálculo no aplica: usa la comparación con el banco.</span></p>')+
+    (uso?'':'<p class="inm-res-warn"><span>El material de formación de AORAES indica que el Bausparvertrag sirve para fines de vivienda. Si la vivienda es para alquilar o invertir, confírmalo con Badenia antes de presentar estas cifras.</span></p>')+
     '</div>';
 }
 // «¿Cuánto aporta de golpe?»: cuatro casos para quien compra hoy con Bausparvertrag. Aporta una parte del 40 % de ahorro de una vez

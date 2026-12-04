@@ -29,7 +29,7 @@ test('elegir estado no cambia el % de gastos total', ()=>{
 test('uso no propio muestra el aviso de Bauspar solo para vivienda', ()=>{
   const c=cargar(); c.rec={inmueble:{precio:200000,usoPropio:false}};
   const h=vm.runInContext('inmuebleBlock(rec)',c);
-  assert.ok(h.indexOf('solo financia vivienda para uso propio')>0);
+  assert.ok(h.indexOf('indica que el Bausparvertrag sirve para fines de vivienda')>0);
   c.rec={inmueble:{precio:200000,usoPropio:true}};
   assert.strictEqual(vm.runInContext('inmuebleBlock(rec)',c).indexOf('solo financia vivienda')>0, false);
 });
