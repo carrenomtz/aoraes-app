@@ -785,7 +785,6 @@ function normalizeInmueble(rec){
   [inm.a,inm.b].forEach(function(c){ if(c&&c.anios!=null&&c.anios<BAUSPAR_MIN_ANIOS) c.anios=BAUSPAR_MIN_ANIOS; });
   if(inm.gastosPct==null||isNaN(inm.gastosPct)) inm.gastosPct=0;
   if(typeof inm.estadoFederal!=='string') inm.estadoFederal='';
-  if(typeof inm.usoPropio!=='boolean') inm.usoPropio=true;
   if(inm.capitalPropio==null||isNaN(inm.capitalPropio)) inm.capitalPropio=0;
   if(inm.ingresoNeto==null||isNaN(inm.ingresoNeto)) inm.ingresoNeto=0;
   ['reserva','comprometido','ayudas'].forEach(function(k){ if(inm[k]==null||isNaN(inm[k])) inm[k]=0; });
