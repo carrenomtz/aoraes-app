@@ -802,6 +802,15 @@ function inmuebleResultsHTML(precio,inm,asParts){
   return asParts?parts:(parts.frase+parts.roadmap+parts.capacidad+parts.curva+parts.cards);
 }
 
+// Cuerpo del paso ③ de Comprar. Lo usan el primer pintado y el refresco en vivo, para que los cuatro momentos y la frase
+// no desaparezcan al editar un campo. Lo esencial va a la vista (frase, cuatro momentos, hoja de ruta); la capacidad de pago, la
+// gráfica y las dos tarjetas de comparación quedan plegadas en «Ver detalle» (abiertas en Opciones avanzadas). No cambia ningún cálculo.
+function inmuebleResultadoCompraHTML(inm,abierto){
+  var fin=inmuebleFin(inm), P=inmuebleResultsHTML(fin,inm,true);
+  return inmuebleFinLine(inm)+inmuebleFraseResultadoHTML()+inmuebleMomentosHTML(P)+P.frase+P.roadmap+
+    '<details class="inm-ver-detalle"'+(abierto?' open':'')+'><summary>Ver detalle: capacidad de pago, gráfico y comparación con el banco</summary>'+P.capacidad+P.curva+P.cards+'</details>';
+}
+
 // Capacidad de pago: regla de la DVAG (la vivienda no debería pasar del 30–35 % del ingreso neto del hogar; préstamo orientativo =
 // sueldo neto anual x 8). Solo aparece si el asesor indica el ingreso. Orientativo: no sustituye el análisis de solvencia del banco.
 // Margen mensual de la ficha del cliente y la cuota de ahorro que encajaría (orientativo); el botón solo en pantalla.
@@ -1000,7 +1009,7 @@ function inmuebleBlock(rec){
           :inmuebleOptionCard('b','Bausparvertrag · '+inmuebleEstNombre(inm.b),inm.b,'Los años de ahorro son un supuesto: la asignación (Zuteilung) de la Bausparkasse no está garantizada. Valores de ejemplo — sustituye por la ilustración oficial.',inmuebleFin(inm)))+
         inmuebleOptionCard('banco','Banco directo',inm.banco,'Sin fase de ahorro: se financia el 100% desde el inicio. En la práctica alemana el tipo solo suele fijarse (Zinsbindung) durante parte del plazo, no todo — ver aviso más abajo.',undefined,inm)+
       '</div>'+
-      '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleFinLine(inm)+(function(){ var fin=inmuebleFin(inm), P=inmuebleResultsHTML(fin,inm,true); return inmuebleFraseResultadoHTML()+inmuebleMomentosHTML(P)+inmuebleResultsHTML(fin,inm); })()+'</div>';
+      '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleResultadoCompraHTML(inm,_inmAdv)+'</div>';
   return ('<div class="ws-card '+(_inmAdv?'inm-adv-mode':'inm-simple')+'"><h3>Proyecto inmobiliario</h3>'+
     '<div class="inm-toprow">'+inmuebleModeToggle(inmuebleModoClave(inm))+'<div class="inm-actions"><button type="button" class="ws-cta inm-print" id="inm-pres-btn">🎬 Presentación</button><button type="button" class="ws-cta ghost inm-print" id="inm-print-btn">🖨 Imprimir informe</button><button type="button" class="ws-cta ghost inm-print inm-adv-btn" id="inm-adv-btn" aria-pressed="'+(_inmAdv?'true':'false')+'"><span class="inm-lab-open">⚙ Opciones avanzadas</span><span class="inm-lab-close">✕ Ocultar opciones avanzadas</span></button></div></div>'+
     '<p class="ws-lead inm-simple-only"><span>'+(inm.modo==='refi'?(inm.refi.compraNueva?'Escribe el precio y el tipo del banco: el resto se calcula solo.':'Cuéntanos del crédito actual y el tipo del banco: el resto se calcula solo.'):'Escribe el precio, el plazo y el tipo del banco, y el ahorro mensual: el resto se calcula solo.')+'</span> <span>Para ajustar fechas, pagos o amortización extra, pulsa «Opciones avanzadas».</span></p>'+
@@ -1242,7 +1251,8 @@ function refreshInmuebleResults(){
     el.innerHTML=(inm.refi.compraNueva?inmuebleFinLine(inm):'')+inmuebleRefiResultsHTML(inm.refi,false,inm);
     var sw=document.getElementById('inm-refi-saldo-wrap'); if(sw) sw.innerHTML=inmuebleRefiSaldoHTML(inm.refi);
   } else {
-    el.innerHTML=inmuebleFinLine(inm)+inmuebleResultsHTML(inmuebleFin(inm),inm);
+    var det=el.querySelector('.inm-ver-detalle');
+    el.innerHTML=inmuebleResultadoCompraHTML(inm,det?det.open:_inmAdv);
   }
   inmuebleUpdateLiveBanco();
   inmuebleMarcarCapital(inm);
@@ -1376,6 +1386,7 @@ function inmuebleOnClick(e){
         cardAdv.classList.toggle('inm-adv-mode',_inmAdv); cardAdv.classList.toggle('inm-simple',!_inmAdv);
         inmAdvBtn.setAttribute('aria-pressed',_inmAdv?'true':'false');
         try{ localStorage.setItem('aoraes_inm_adv',_inmAdv?'1':'0'); }catch(err){}
+        var detAdv=cardAdv.querySelector('.inm-ver-detalle'); if(detAdv) detAdv.open=_inmAdv;
         return true;
       }
       var inmPres=e.target.closest('#inm-pres-btn');
