@@ -89,6 +89,34 @@ function inmuebleEscenariosHTML(opt,cfg,bausparsumme){
     '<div class="inm-cams">'+cards+'</div>'+
     '<p class="inm-eff-note"><span>Tipo del préstamo para esta suma: '+String(tarifaTipoBauspar(bsCard)).replace('.',',')+' %. Las condiciones de la tarifa están pendientes de confirmar con Badenia. «Con el ahorro financiado» aún no separa el coste de financiar el 40 % del ahorro: el coste real será mayor.</span></p></div>';
 }
+// «¿Cuánto aporta de golpe?»: cuatro casos para quien compra hoy con Bausparvertrag. Aporta una parte del 40 % de ahorro de una vez
+// (todo, la mitad, una cuarta parte o nada) y el resto lo ahorra al mes (2 ‰ del contrato). Solo rellena campos que ya existen
+// (aportación inicial, ahorro al mes, interés del puente) con el mismo mecanismo que los escenarios; no cambia ningún cálculo.
+var INM_CASOS_APORTE=[{k:'todo',f:1,t:'Todo el 40 %'},{k:'mitad',f:0.5,t:'La mitad'},{k:'cuarto',f:0.25,t:'Una cuarta parte'},{k:'nada',f:0,t:'Solo los costes'}];
+var INM_CASOS_AHORRO_PERMIL=2;
+function inmuebleCasoAporte(k,bausparsumme){
+  var s=Math.max(0,bausparsumme||0), T=INM_TARIFA_BAUSPAR, caso=null;
+  INM_CASOS_APORTE.forEach(function(c){ if(c.k===k) caso=c; });
+  if(!caso) return {};
+  if(caso.f===1) return inmuebleEscenarioBauspar('intermedio',s);
+  return Object.assign(inmuebleEscenarioBauspar('comprar',s),{aportacionInicial:Math.round(s*T.pct/100*caso.f), pagoAhorro:Math.round(s*INM_CASOS_AHORRO_PERMIL/1000)});
+}
+function inmuebleCasosAporteHTML(opt,cfg,bausparsumme){
+  var bs=(cfg.bausparsumme>0)?Math.min(cfg.bausparsumme,bausparsumme||cfg.bausparsumme):(bausparsumme||0);
+  if(!(bs>0)) return '';
+  var com=(cfg.comision>=0?cfg.comision:INM_TARIFA_BAUSPAR.comision)/100*bs;
+  var filas=INM_CASOS_APORTE.map(function(c){
+    var p=inmuebleCasoAporte(c.k,bs), r=calcInmuebleOption(bs,Object.assign({},cfg,p));
+    var meses=r.mesesAhorro||0, puenteMes=bs*(p.interesPuente||0)/1200, puente=inmuebleCostePuente(bs,p.interesPuente||0,meses);
+    var activo=(Math.round(cfg.aportacionInicial||0)===p.aportacionInicial && Math.round(cfg.pagoAhorro||0)===p.pagoAhorro);
+    return '<tr'+(activo?' class="on"':'')+'><td><button type="button" data-inm-caso="'+c.k+'" data-inm-cardopt="'+opt+'" data-inm-bsum="'+bs+'" aria-pressed="'+(activo?'true':'false')+'">'+c.t+'</button><span class="inm-caso-eur">'+eur(p.aportacionInicial)+'</span></td>'+
+      '<td>'+eur(p.aportacionInicial+com)+'</td><td>'+inmuebleAnios(meses)+'</td><td>'+eur(puenteMes+p.pagoAhorro)+'</td><td>'+eur(puente)+'</td><td>'+inmuebleAnios(meses+(r.mesesPrestamo||0))+'</td></tr>';
+  }).join('');
+  return '<div class="inm-casos"><span class="inm-escenarios-tit">¿Cuánto aporta de golpe?'+ayudaIcono('aporte')+'</span>'+
+    '<p class="inm-eff-note"><span>Si compra hoy, cuanto más aporta al firmar, menos espera y menos intereses paga mientras tanto. Lo que no aporta de golpe, lo ahorra al mes (2 ‰ del contrato: '+eur(Math.round(bs*INM_CASOS_AHORRO_PERMIL/1000))+'). Los costes de apertura ('+String(cfg.comision>=0?cfg.comision:INM_TARIFA_BAUSPAR.comision).replace('.',',')+' %: '+eur(com)+') se suman al primer pago.</span></p>'+
+    '<div class="inm-casos-scroll"><table class="inm-casos-tabla"><thead><tr><th>Aporta de golpe</th><th>Dinero el primer día</th><th>Espera</th><th>Al mes mientras espera</th><th>Intereses del puente</th><th>Total hasta terminar</th></tr></thead><tbody>'+filas+'</tbody></table></div>'+
+    '<p class="inm-eff-note"><span>Con esta herramienta la comisión no se descuenta del saldo del contrato; en una Modellrechnung de Badenia sí, y la espera sería algo mayor. El tipo del puente es un supuesto. La asignación es estimada y no está garantizada.</span></p></div>';
+}
 function inmuebleOptionCard(opt,title,cfg,note,bausparsumme,inmCtx){
   var basic='', advanced='';
   var withAhorro=(opt==='a'||opt==='b'||opt==='refiA'||opt==='refiB');
@@ -1002,6 +1030,7 @@ function inmuebleBlock(rec){
         {key:'b',label:inmuebleEstNombre(inm.b)}
       ])+
       '<div class="inm-adv">'+inmuebleCompareToggle(inm.comparar,(function(){ var e=(inm.estrategia==='b')?inm.b:inm.a; var pe=(inm.pagoIgual>0)?inm.pagoIgual:calcInmuebleOption(inmuebleFin(inm),e).cuotaAhorro; return inmuebleFin(inm)>0 && pe>calcInmuebleOption(inmuebleFin(inm),inm.banco).cuotaPrestamo+0.5; })(),inm.pagoIgual)+'</div>'+
+      inmuebleCasosAporteHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm))+
       inmuebleEscenariosHTML(inm.estrategia==='b'?'b':'a',inm.estrategia==='b'?inm.b:inm.a,inmuebleFin(inm))+
       '<div class="inm-grid">'+
         (inm.estrategia==='a'
@@ -1330,6 +1359,9 @@ function inmuebleOnClick(e){
   var resc=e.target.closest('[data-inm-escenario]');
   if(resc){ var cardEsc=document.querySelector('.inm-card[data-inm-card="'+resc.getAttribute('data-inm-cardopt')+'"]'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
     Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
+  var rcaso=e.target.closest('[data-inm-caso]');
+  if(rcaso){ var cardCaso=document.querySelector('.inm-card[data-inm-card="'+rcaso.getAttribute('data-inm-cardopt')+'"]'); var patchC=inmuebleCasoAporte(rcaso.getAttribute('data-inm-caso'),parseFloat(rcaso.getAttribute('data-inm-bsum'))||0);
+    Object.keys(patchC).forEach(function(k){ var inpC=cardCaso&&cardCaso.querySelector('[data-inm-field="'+k+'"]'); if(inpC){ inpC.value=patchC[k]; inpC.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
   var rt=e.target.closest('[data-inm-quickfield]');
       if(rt){ var card=rt.closest('.inm-card'); var inp=card&&card.querySelector('[data-inm-field="'+rt.getAttribute('data-inm-quickfield')+'"]'); if(inp){ inp.value=rt.getAttribute('data-inm-quickval'); inp.dispatchEvent(new Event('input',{bubbles:true})); } return true; }
       var md=e.target.closest('[data-inm-mode]');

@@ -1,0 +1,31 @@
+// «¿Cuánto aporta de golpe?»: los cuatro casos solo rellenan campos existentes y la tabla sale de calcInmuebleOption (sin cambiar cálculos).
+const test=require('node:test'), assert=require('node:assert'), vm=require('vm'), fs=require('fs'), path=require('path');
+function cargar(){
+  const root=path.join(__dirname,'..');
+  const ctx={console,Math,Date,JSON,Object,Array,String,Number,isNaN,parseFloat,parseInt,RegExp,Error,setTimeout,clearTimeout,
+    localStorage:{getItem:()=>null,setItem(){}},window:{addEventListener(){}},
+    document:{addEventListener(){},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]},APP_HOST:{wsRec:null},
+    esc:s=>String(s==null?'':s),eur:n=>Math.round(n)+' €',ayudaIcono:()=>'',AYUDA_CAMPO:{}};
+  vm.createContext(ctx);
+  for(const f of ['calc.js','inmueble.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+  return ctx;
+}
+test('los cuatro casos para un contrato de 200.000 €: 80.000, 40.000, 20.000 y 0 de golpe', ()=>{
+  const c=cargar();
+  const v=k=>vm.runInContext('inmuebleCasoAporte("'+k+'",200000)',c);
+  assert.strictEqual(v('todo').aportacionInicial,80000);   assert.strictEqual(v('todo').pagoAhorro,0);
+  assert.strictEqual(v('mitad').aportacionInicial,40000);  assert.strictEqual(v('mitad').pagoAhorro,400);
+  assert.strictEqual(v('cuarto').aportacionInicial,20000); assert.strictEqual(v('cuarto').pagoAhorro,400);
+  assert.strictEqual(v('nada').aportacionInicial,0);       assert.strictEqual(v('nada').pagoAhorro,400);
+  assert.deepStrictEqual(Object.keys(v('mitad')).sort(),Object.keys(vm.runInContext('inmuebleEscenarioBauspar("comprar",200000)',c)).sort());
+  assert.strictEqual(JSON.stringify(v('otro')),'{}');
+});
+test('la tabla sale en el bloque de Comprar y aporta más = espera menos', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,a:{pct:40,aportacionInicial:40000,pagoAhorro:400}}};
+  const out=JSON.parse(vm.runInContext(`(function(){var inm=normalizeInmueble(rec); var h=inmuebleBlock(rec); var bs=inmuebleFin(inm);
+    var m=function(k){ var p=inmuebleCasoAporte(k,bs); return calcInmuebleOption(bs,Object.assign({},inm.a,p)).mesesAhorro; };
+    return JSON.stringify({tabla:h.indexOf('inm-casos-tabla')>0, botones:(h.match(/data-inm-caso=/g)||[]).length, activos:(h.match(/<tr class="on">/g)||[]).length,
+      todo:m('todo'),mitad:m('mitad'),cuarto:m('cuarto'),nada:m('nada')});})()`,c));
+  assert.ok(out.tabla); assert.strictEqual(out.botones,4); assert.strictEqual(out.activos,1);
+  assert.ok(out.todo<out.mitad && out.mitad<out.cuarto && out.cuarto<out.nada, JSON.stringify(out));
+});
