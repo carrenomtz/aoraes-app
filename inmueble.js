@@ -121,7 +121,7 @@ function inmuebleSituacionHTML(inm){
   function fila(pregunta, dato, sugKey, sugVal, sugTxt, unidad){
     var tiene=(dato>0);
     return '<div class="inm-q-row"><div class="inm-q-preg">'+pregunta+'</div>'+
-      '<div class="inm-q-dato">'+(tiene?'<b>'+esc(String(dato).replace('.',','))+unidad+'</b>':'<span class="inm-eff-hint">sin dato</span>')+'</div>'+
+      '<div class="inm-q-dato">'+(tiene?'<b>'+(unidad.indexOf('€')>=0?esc(eur(dato))+unidad.replace(' €',''):esc(String(dato).replace('.',','))+unidad)+'</b>':'<span class="inm-eff-hint">sin dato</span>')+'</div>'+
       (tiene?'':'<div class="inm-q-sug"><span>Sugerido: '+esc(sugTxt)+'</span> <button type="button" data-inm-sugerir="'+sugKey+'" data-inm-valor="'+sugVal+'">usar</button></div>')+
       '</div>';
   }
@@ -1345,6 +1345,8 @@ function refreshInmuebleResults(){
   } else {
     var det=el.querySelector('.inm-ver-detalle');
     el.innerHTML=inmuebleResultadoCompraHTML(inm,det?det.open:_inmAdv);
+    // Las sugerencias dependen del precio y de la cuota: se actualizan al cambiar cualquier dato (este bloque no tiene campos de texto).
+    var situ=document.querySelector('.inm-situ'); if(situ) situ.outerHTML=inmuebleSituacionHTML(inm);
   }
   inmuebleUpdateLiveBanco();
   inmuebleMarcarCapital(inm);

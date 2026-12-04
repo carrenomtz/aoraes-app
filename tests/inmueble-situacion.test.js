@@ -57,3 +57,8 @@ test('sin análisis no aparece la nota de origen', ()=>{
   const c=cargar(); c.rec={inmueble:{precio:200000}}; c.APP_HOST.wsRec=c.rec;
   assert.ok(vm.runInContext('inmuebleBlock(rec)',c).indexOf('Traído del análisis')<0);
 });
+test('los importes de las preguntas llevan separador de miles', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,capitalPropio:32800,ingresoNeto:3000}}; c.APP_HOST.wsRec=c.rec;
+  const h=vm.runInContext('inmuebleSituacionHTML(normalizeInmueble(rec))',c);
+  assert.ok(h.indexOf('<b>32.800 €</b>')>0); assert.ok(h.indexOf('<b>3.000 €/mes</b>')>0);
+});
