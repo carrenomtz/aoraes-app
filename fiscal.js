@@ -2,8 +2,8 @@
    Motor puro, sin DOM: modelo de datos con estados por campo, reutilización de datos del análisis financiero SOLO con permiso registrado,
    cuestionario de cuatro preguntas, nivel de datos y lista de pendientes.
 
-   ESTA FASE NO CALCULA NINGÚN IMPUESTO. No hay tarifas, tipos, AfA ni reglas fiscales aquí: eso va en un registro versionado y verificado
-   por ejercicio (Fase 3) y exige validación de un Steuerberater. Lo único «fiscal» es qué datos hacen falta y cómo se guardan.
+   NO HAY CÁLCULO FISCAL DEFINITIVO. La única estimación es la aproximada de fiscalEstimacion (tarifa §32a 2026 de impuesto.js, base ≈ 78 % del bruto),
+   orientativa y sin deducciones. El registro versionado y verificado por ejercicio (Fase 3) y la validación de un Steuerberater siguen pendientes.
 
    Estados de un campo (nunca se mezclan «no existe», «desconocido» y «cero»):
      desconocido   no se sabe: value = null (cero es un valor distinto: value = 0 y estado proporcionado)
@@ -205,6 +205,32 @@ function fiscalCandidatosAnalisis(rec){
 // ¿Hay algo aprovechable? (solo un recuento: sirve para decir «hay datos» sin mostrarlos ni importarlos).
 function fiscalDisponibleEnAnalisis(rec){ return fiscalCandidatosAnalisis(rec).candidatos.length; }
 
+// Estimación fiscal APROXIMADA y orientativa: tarifa §32a EStG 2026 de impuesto.js y la misma aproximación que la fiscalidad estimada del Análisis
+// (base imponible ≈ 78 % del bruto). No modela deducciones reales, Werbungskosten, Vorsorge ni los efectos de la vivienda.
+// Solo usa campos con valor (proporcionado o confirmado). Devuelve null si falta el sueldo bruto del cliente.
+var FISCAL_BASE_APROX=0.78;
+function fiscalValorCampo(f,k){ var c=f&&f.campos&&f.campos[k]; return (c&&(c.estado==='proporcionado'||c.estado==='confirmado'))?c.value:null; }
+function fiscalEstimacion(f){
+  var imp=(typeof AORAES_IMPUESTO!=='undefined')?AORAES_IMPUESTO:(typeof require==='function'?require('./impuesto.js'):null);
+  if(!imp||!f) return null;
+  var a=fiscalNum(fiscalValorCampo(f,'gross_salary_primary'));
+  if(a===null||a<=0) return null;
+  var ec=fiscalValorCampo(f,'marital_status'), conjunta=(ec==='married'||ec==='registered_partnership'), sup=[];
+  var b=fiscalNum(fiscalValorCampo(f,'gross_salary_partner'))||0;
+  var bruto=conjunta?a+b:a;
+  if(!ec) sup.push('Estado civil sin confirmar: se calcula como declaración individual.');
+  else if(conjunta&&!b) sup.push('Sin sueldo bruto de la pareja: se calcula solo con el del cliente.');
+  var zve=bruto*FISCAL_BASE_APROX, mitad=conjunta?zve/2:zve;
+  var tax=conjunta?2*imp.cuota(mitad):imp.cuota(zve), marg=imp.tipoMarginal(mitad), satz=0;
+  if(fiscalValorCampo(f,'church_tax_status')==='yes'){
+    var land=fiscalValorCampo(f,'federal_state'), s=land?imp.kirchensteuerSatz(land,true):null;
+    if(s===null){ s=0.09; sup.push('Kirchensteuer: Bundesland sin indicar; se supone el 9 %.'); }
+    satz=s; tax*=1+s; marg*=1+s;
+  } else if(fiscalValorCampo(f,'church_tax_status')===null) sup.push('Kirchensteuer sin indicar: no se incluye.');
+  return {ingresoBruto:Math.round(bruto),zve:Math.round(zve),impuesto:Math.round(tax),
+    tipoEfectivo:zve>0?Math.round(tax/zve*1000)/10:0,tipoMarginal:Math.round(marg*1000)/10,kirchensteuer:satz,conjunta:conjunta,supuestos:sup};
+}
+
 // Importa del análisis SOLO con permiso vigente, solo lo del alcance y sin pisar lo que el asesor ya escribió o confirmó. Los importados
 // quedan como «proporcionado» (sin confirmar) y con su fuente: la pantalla de revisión los pide confirmar.
 function fiscalImportar(f,rec,ahora){
@@ -279,4 +305,4 @@ function fiscalConfirmarTodo(f,ahora){
 
 if(typeof module!=='undefined'&&module.exports){ module.exports={ FISCAL_CAMPOS, FISCAL_PASOS, FISCAL_FINALIDAD, FISCAL_ALCANCE_IMPORTACION, FISCAL_BUNDESLAENDER, defaultFiscal, normalizeFiscal, fiscalValidar,
   fiscalFijar, fiscalMarcar, fiscalConfirmar, fiscalConfirmarTodo, fiscalCampoVisible, fiscalCamposDelPaso, fiscalOtorgarPermiso, fiscalRevocarPermiso, fiscalPermisoVigente,
-  fiscalCandidatosAnalisis, fiscalDisponibleEnAnalisis, fiscalImportar, fiscalPendientes, fiscalNivel, fiscalPasoCompleto, fiscalResumen, fiscalMapaEstadoCivil, fiscalHayPareja }; }
+  fiscalCandidatosAnalisis, fiscalDisponibleEnAnalisis, fiscalEstimacion, fiscalImportar, fiscalPendientes, fiscalNivel, fiscalPasoCompleto, fiscalResumen, fiscalMapaEstadoCivil, fiscalHayPareja }; }

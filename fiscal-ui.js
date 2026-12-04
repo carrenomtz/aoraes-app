@@ -34,7 +34,7 @@ function fiscalEntradaHTML(rec,f){
   var disp=fiscalDisponibleEnAnalisis(rec), vig=fiscalPermisoVigente(f), h='';
   h+='<h4 class="fiscal-h">Tu perfil fiscal para el proyecto inmobiliario</h4>'+
     '<p class="fiscal-sub">Vamos a recoger y revisar los datos fiscales que harán falta para estimar cómo podría influir esta vivienda en los impuestos, la liquidez y el patrimonio. Primero revisamos lo que ya tenemos, para no preguntar lo mismo dos veces.</p>'+
-    '<p class="inm-curve-note fiscal-aviso"><span>Esta versión solo recoge y revisa datos: todavía no calcula impuestos ni da ahorros fiscales.</span></p>';
+    '<p class="inm-curve-note fiscal-aviso"><span>Esta versión recoge los datos y da una estimación aproximada del impuesto. No calcula el efecto de la vivienda ni da ahorros fiscales.</span></p>';
   if(!disp){
     h+='<p class="inm-curve-note"><span>El análisis financiero de este cliente no tiene datos aprovechables para el perfil fiscal. Responde las cuatro preguntas.</span></p>';
   } else if(!vig){
@@ -80,16 +80,30 @@ function fiscalRevisionHTML(f){
   return h;
 }
 
+function fiscalEur(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' €'; }
+// Estimación aproximada (solo si hay sueldo bruto, traído del análisis con permiso o escrito a mano). Orientativa: ver fiscalEstimacion.
+function fiscalEstimacionHTML(f){
+  var e=fiscalEstimacion(f); if(!e) return '';
+  var sup=e.supuestos.length?'<ul class="fiscal-sup">'+e.supuestos.map(function(s){ return '<li>'+fiscalEsc(s)+'</li>'; }).join('')+'</ul>':'';
+  return '<div class="fiscal-aprox" role="status"><h4 class="fiscal-h">Estimación fiscal aproximada</h4>'+
+    '<p class="fiscal-sub">'+(e.conjunta?'Tributación conjunta (Ehegattensplitting) con los dos sueldos brutos.':'Declaración individual con el sueldo bruto del cliente.')+'</p>'+
+    '<div class="fiscal-aprox-cifras"><div><strong>'+fiscalEur(e.impuesto)+' al año</strong><span>impuesto aproximado (Einkommensteuer'+(e.kirchensteuer?' + Kirchensteuer':'')+')</span></div>'+
+    '<div><strong>'+e.tipoEfectivo+' %</strong><span>tipo efectivo sobre la base aproximada</span></div>'+
+    '<div><strong>'+e.tipoMarginal+' %</strong><span>tipo marginal</span></div></div>'+sup+
+    '<p class="inm-curve-note"><span>Orientativa: supone que la base imponible es el 78 % del bruto. No incluye deducciones reales, gastos ni alquileres de la vivienda, y no sustituye al Steuerbescheid ni a un Steuerberater.</span></p></div>';
+}
 function fiscalCuerpoHTML(rec){
   var f=rec.fiscal, paso=f.paso||0;
   var msg=f._aviso?'<p class="inm-curve-note fiscal-msg" role="status"><span>'+fiscalEsc(f._aviso)+'</span></p>':'';
   var cuerpo=(paso===0)?fiscalEntradaHTML(rec,f):(paso>=1&&paso<=4)?fiscalPasoHTML(f,paso):fiscalRevisionHTML(f);
-  return msg+cuerpo;
+  return msg+fiscalEstimacionHTML(f)+cuerpo;
 }
+// El apartado se abre y se ve también en modo sencillo cuando el cliente tiene análisis financiero con datos aprovechables, o ya hay datos fiscales.
 function fiscalCardHTML(rec){
   if(!rec) return '';
   normalizeFiscal(rec);
-  return '<details class="inm-gastos-det inm-fiscal inm-adv" id="fiscal-card"'+(rec.fiscal.paso>0?' open':'')+'><summary>Perfil fiscal (exploratorio)</summary><div id="fiscal-body">'+fiscalCuerpoHTML(rec)+'</div></details>';
+  var abre=rec.fiscal.paso>0||fiscalDisponibleEnAnalisis(rec)>0||!!fiscalEstimacion(rec.fiscal);
+  return '<details class="inm-gastos-det inm-fiscal'+(abre?'':' inm-adv')+'" id="fiscal-card"'+(abre?' open':'')+'><summary>Perfil fiscal (exploratorio)</summary><div id="fiscal-body">'+fiscalCuerpoHTML(rec)+'</div></details>';
 }
 function fiscalRender(){
   var rec=fiscalRecActual(), el=document.getElementById('fiscal-body'); if(!rec||!el) return;
