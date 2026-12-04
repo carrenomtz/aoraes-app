@@ -162,7 +162,17 @@ function inmuebleCasosAporteHTML(opt,cfg,bausparsumme){
     var meses=r.mesesAhorro||0, puenteMes=bs*(p.interesPuente||0)/1200, puente=inmuebleCostePuente(bs,p.interesPuente||0,meses);
     var activo=(Math.round(cfg.aportacionInicial||0)===p.aportacionInicial && Math.round(cfg.pagoAhorro||0)===p.pagoAhorro);
     return '<tr'+(activo?' class="on"':'')+'><td><button type="button" data-inm-caso="'+c.k+'" data-inm-cardopt="'+opt+'" data-inm-bsum="'+bs+'" aria-pressed="'+(activo?'true':'false')+'">'+c.t+'</button><span class="inm-caso-eur">'+eur(p.aportacionInicial)+'</span></td>'+
-      '<td>'+eur(p.aportacionInicial+com)+'</td><td>'+inmuebleAnios(meses)+'</td><td>'+eur(puenteMes+p.pagoAhorro)+'</td><td>'+eur(puente)+'</td><td>'+inmuebleAnios(meses+(r.mesesPrestamo||0))+'</td></tr>';
+      '<td>'+eur(p.aportacionInicial+com)+'</td><td>'+inmuebleAnios(meses)+'</td><td>'+eur(puenteMes+p.pagoAhorro)+'</td><td>'+eur(puente)+'</td><td>'+inmuebleAnios(meses+(r.mesesPrestamo||0))+'</td></tr>'+
+      // Panel grande de este caso (se abre a petición; puede haber varios abiertos a la vez). Mismos números que la fila, en cuatro pasos.
+      (function(){
+        var ahorroC=bs*(cfg.pct>=0?cfg.pct:INM_TARIFA_BAUSPAR.pct)/100, li=function(cuando,txt){ return '<li><b>'+cuando+'</b><span>'+txt+'</span></li>'; };
+        return '<tr class="inm-caso-camino"><td colspan="6"><details><summary>Ver el camino de «'+esc(c.t)+'» paso a paso</summary><ol class="inm-caso-pasos">'+
+          li('Hoy · firmas y compras','Pones '+eur(p.aportacionInicial+com)+' ('+eur(p.aportacionInicial)+' de aportación + '+eur(com)+' de comisión). Una financiación inicial paga la vivienda.')+
+          li('Durante '+inmuebleAnios(meses)+' · esperas la asignación','Pagas ≈ '+eur(puenteMes+p.pagoAhorro)+' al mes ('+eur(puenteMes)+' de intereses'+(p.pagoAhorro>0?' + '+eur(p.pagoAhorro)+' de ahorro':'')+'). Intereses del puente en total: '+eur(puente)+'.')+
+          li('Se asigna tu contrato','Contrato de '+eur(bs)+': ahorro de '+eur(ahorroC)+' más préstamo Bauspar de '+eur(bs-ahorroC)+'. El préstamo sustituye a la financiación inicial.')+
+          li('Después · '+inmuebleAnios(r.mesesPrestamo||0)+' pagando tu préstamo','Pagas '+eur(r.cuotaPrestamo||0)+' al mes. Desde hoy, '+inmuebleAnios(meses+(r.mesesPrestamo||0))+' en total.')+
+          '</ol><p class="inm-eff-note"><span>Estimación: la asignación no está garantizada y la compra está sujeta a la aprobación del crédito.</span></p></details></td></tr>';
+      })();
   }).join('');
   return '<div class="inm-casos"><span class="inm-escenarios-tit">¿Cuánto aporta de golpe?'+ayudaIcono('aporte')+'</span>'+
     '<p class="inm-eff-note"><span>Si compra hoy, cuanto más aporta al firmar, menos espera y menos intereses paga mientras tanto. Lo que no aporta de golpe, lo ahorra al mes (2 ‰ del contrato: '+eur(Math.round(bs*INM_CASOS_AHORRO_PERMIL/1000))+'). Los costes de apertura ('+String(cfg.comision>=0?cfg.comision:INM_TARIFA_BAUSPAR.comision).replace('.',',')+' %: '+eur(com)+') se suman al primer pago.</span></p>'+

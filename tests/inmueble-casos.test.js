@@ -29,3 +29,16 @@ test('la tabla sale en el bloque de Comprar y aporta más = espera menos', ()=>{
   assert.ok(out.tabla); assert.strictEqual(out.botones,4); assert.strictEqual(out.activos,1);
   assert.ok(out.todo<out.mitad && out.mitad<out.cuarto && out.cuarto<out.nada, JSON.stringify(out));
 });
+test('cada caso de aportación trae su panel «Ver el camino» con los mismos números que la fila', ()=>{
+  const fs=require('fs'), path=require('path'), vm=require('vm');
+  const ctx={console,Math,Date,JSON,Object,Array,String,Number,isNaN,parseFloat,parseInt,RegExp,Error,localStorage:{getItem:()=>null,setItem(){}},window:{addEventListener(){}},
+    document:{addEventListener(){},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]},APP_HOST:{wsRec:null},
+    esc:s=>String(s==null?'':s),eur:n=>Math.round(n).toLocaleString('de-DE')+' €',ayudaIcono:()=>'',AYUDA_CAMPO:{}};
+  vm.createContext(ctx);
+  for(const f of ['calc.js','inmueble.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),ctx,{filename:f});
+  ctx.rec={inmueble:{precio:200000}};
+  const h=vm.runInContext('inmuebleBlock(rec)',ctx);
+  assert.strictEqual((h.match(/<tr class="inm-caso-camino">/g)||[]).length,4);
+  assert.ok(h.indexOf('Ver el camino de «Todo el 40 %» paso a paso')>0);
+  assert.ok(h.indexOf('Contrato de 200.000 €: ahorro de 80.000 € más préstamo Bauspar de 120.000 €')>0);
+});
