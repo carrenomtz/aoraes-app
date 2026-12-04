@@ -784,6 +784,7 @@ function normalizeInmueble(rec){
   if(!inm.modo) inm.modo='compra';
   [inm.a,inm.b].forEach(function(c){ if(c&&c.anios!=null&&c.anios<BAUSPAR_MIN_ANIOS) c.anios=BAUSPAR_MIN_ANIOS; });
   if(inm.gastosPct==null||isNaN(inm.gastosPct)) inm.gastosPct=0;
+  if(typeof inm.usoPropio!=='boolean') inm.usoPropio=true;
   if(typeof inm.estadoFederal!=='string') inm.estadoFederal='';
   if(inm.capitalPropio==null||isNaN(inm.capitalPropio)) inm.capitalPropio=0;
   if(inm.ingresoNeto==null||isNaN(inm.ingresoNeto)) inm.ingresoNeto=0;

@@ -22,7 +22,7 @@ test('el bloque trae las preguntas, los 16 estados y los botones de sugerencia c
   assert.ok(h.indexOf('inm-situ')>0 && h.indexOf('inm-situ')<h.indexOf('¿Cuál es el caso de tu cliente?'), 'antes de las tarjetas');
   assert.strictEqual((h.match(/<option value="[A-Z]{2}">/g)||[]).length, 16);
   for(const k of ['capital','ahorro','ingreso','gastos']) assert.ok(h.indexOf('data-inm-sugerir="'+k+'"')>0, 'botón '+k);
-  assert.ok(h.indexOf('data-inm-uso')<0, 'sin pregunta de uso');
+  assert.ok(h.indexOf('data-inm-uso="1"')>0, 'pregunta de uso');
 });
 test('elegir estado no cambia el % de gastos total', ()=>{
   const c=cargar(); c.rec={inmueble:{precio:200000,gastosPct:12}};
@@ -31,4 +31,17 @@ test('elegir estado no cambia el % de gastos total', ()=>{
   assert.strictEqual(c.rec.inmueble.estadoFederal,'BY');
   const h=vm.runInContext('inmuebleBlock(rec)',c);
   assert.ok(h.indexOf('Baviera · 3,5 %')>0, 'la tasa sale al lado del estado');
+});
+
+test('la pregunta de uso no cambia las cifras; solo añade el aviso de impuestos', ()=>{
+  const c=cargar();
+  c.rec={inmueble:{precio:200000,usoPropio:true}};
+  const hA=vm.runInContext('inmuebleBlock(rec)',c);
+  const calcA=vm.runInContext('JSON.stringify(calcInmuebleOption(200000,normalizeInmueble(rec).banco))',c);
+  c.rec={inmueble:{precio:200000,usoPropio:false}};
+  const hB=vm.runInContext('inmuebleBlock(rec)',c);
+  const calcB=vm.runInContext('JSON.stringify(calcInmuebleOption(200000,normalizeInmueble(rec).banco))',c);
+  assert.strictEqual(calcA,calcB);
+  assert.ok(hB.indexOf('pendiente de verificar con un asesor fiscal')>0);
+  assert.ok(hA.indexOf('pendiente de verificar con un asesor fiscal')<0);
 });

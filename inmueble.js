@@ -109,7 +109,7 @@ function inmuebleSugerencias(inm){
 // Preguntas que un cliente responde para su proyecto. Si no sabe la respuesta, la sugerencia sale al lado y se pulsa para usarla.
 function inmuebleSituacionHTML(inm){
   var est=inm.estadoFederal||'', tasa=(est&&INM_GRUNDERWERB[est]!=null)?INM_GRUNDERWERB[est]:null;
-  var sug=inmuebleSugerencias(inm), est2=(inm.estrategia==='b')?inm.b:inm.a;
+  var sug=inmuebleSugerencias(inm), est2=(inm.estrategia==='b')?inm.b:inm.a, uso=(inm.usoPropio!==false);
   var opts='<option value="">Elige el estado…</option>'+INM_ESTADOS.map(function(p){ var tp=INM_GRUNDERWERB[p[0]]; return '<option value="'+p[0]+'"'+(est===p[0]?' selected':'')+'>'+esc(p[1])+(tp!=null?' · '+String(tp).replace('.',',')+' %':'')+'</option>'; }).join('');
   var nota=!est?'':(tasa!=null
     ?'<p class="inm-eff-note"><span>Impuesto de transmisiones (Grunderwerbsteuer) de este estado: '+String(tasa).replace('.',',')+' %. Fuente: Finanzamt Brandenburg, tabla de todos los Länder (consulta 04.12.2026); conviene confirmarla con la ley de este Land. El % de gastos total (notaría, registro, agencia) no cambia solo.</span></p>'
@@ -123,6 +123,10 @@ function inmuebleSituacionHTML(inm){
   }
   return '<div class="inm-situ"><span class="inm-escenarios-tit">Datos del proyecto del cliente</span>'+
     '<label class="inm-f"><span>¿En qué estado federal (Bundesland) está la vivienda?</span><select class="inm-inp" id="inm-estado">'+opts+'</select></label>'+nota+
+    '<div class="inm-f"><span>¿La vivienda es para vivir ustedes mismos?</span><div class="inm-quick">'+
+      '<button type="button" data-inm-uso="1" aria-pressed="'+(uso?'true':'false')+'">Sí, para vivir</button>'+
+      '<button type="button" data-inm-uso="0" aria-pressed="'+(uso?'false':'true')+'">No: alquilar o invertir</button></div></div>'+
+    (uso?'':'<p class="inm-eff-note"><span>Las cifras son las mismas. Los impuestos (por ejemplo, lo que se puede deducir en la declaración si se alquila) no están incluidos: pendiente de verificar con un asesor fiscal.</span></p>')+
     fila('¿Cuánto puede aportar al firmar (dinero propio)?', inm.capitalPropio, 'capital', sug.capital, eur(sug.capital)+' (20 % del precio)', ' €')+
     fila('¿Cuánto puede ahorrar cada mes en el Bausparvertrag?', est2.pagoAhorro, 'ahorro', sug.ahorro, eur(sug.ahorro)+'/mes (2 ‰ del contrato)', ' €/mes')+
     fila('¿Cuánto ingresa al mes su hogar (neto)?', inm.ingresoNeto, 'ingreso', sug.ingreso, eur(sug.ingreso)+'/mes (cuota ≤ 35 %)', ' €/mes')+
@@ -1399,6 +1403,8 @@ function inmuebleOnClick(e){
   var resc=e.target.closest('[data-inm-escenario]');
   if(resc){ var cardEsc=document.querySelector('.inm-card[data-inm-card="'+resc.getAttribute('data-inm-cardopt')+'"]'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
     Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
+  var rUso=e.target.closest('[data-inm-uso]');
+  if(rUso){ if(!APP_HOST.wsRec) return true; normalizeInmueble(APP_HOST.wsRec).usoPropio=(rUso.getAttribute('data-inm-uso')==='1'); var secU=document.getElementById('sec-inmueble'); if(secU) secU.innerHTML=inmuebleBlock(APP_HOST.wsRec); scheduleInmuebleSave(); return true; }
   var rSug=e.target.closest('[data-inm-sugerir]');
   if(rSug){ if(!APP_HOST.wsRec) return true; var inmS=normalizeInmueble(APP_HOST.wsRec), v=parseFloat(rSug.getAttribute('data-inm-valor'))||0, k=rSug.getAttribute('data-inm-sugerir');
     if(k==='capital') inmS.capitalPropio=v; else if(k==='ingreso') inmS.ingresoNeto=v; else if(k==='gastos') inmS.gastosPct=v; else if(k==='ahorro') ((inmS.estrategia==='b')?inmS.b:inmS.a).pagoAhorro=v;
