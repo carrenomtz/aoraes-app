@@ -1201,3 +1201,15 @@
 /* Comprar simple: solo el Bausparvertrag; sin notas largas ni la fila del banco en el camino */
 .inm-simple #inm-results-wrap>.inm-curve-card>.inm-curve-note,.inm-simple #inm-results-wrap>.inm-rm>.inm-curve-note,.inm-simple #inm-results-wrap>.inm-rm .inm-rm-banco,.inm-simple #inm-results-wrap>.inm-rm .inm-rm-clave{display:none}
 .inm-link{background:none;border:0;color:var(--navy,#10243e);text-decoration:underline;cursor:pointer;font:inherit;padding:0}.inm-mr{margin-top:8px}
+
+/* Comprar simple: resumen fijo, dos cifras clave, botones de ritmo y ficha plegada */
+.inm-resumen{position:sticky;top:var(--appbar-h,62px);z-index:20;margin:0 -4px 10px;background:var(--surface,#fff)}
+.inm-resumen:empty{display:none}
+.inm-resumen .inm-titular{margin:0;box-shadow:0 6px 14px -10px rgba(10,37,64,.35)}
+.inm-datos2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 12px}
+.inm-datos2>div{border:1px solid var(--line,#d9d4c7);border-radius:12px;padding:10px 14px;background:#fff;display:flex;flex-direction:column;gap:1px}
+.inm-datos2 span{font-size:13.5px;color:var(--muted,#6b6b6b)}.inm-datos2 b{font-size:22px;color:var(--navy,#10243e)}.inm-datos2 small{font-size:13px;color:var(--muted,#6b6b6b)}
+.inm-ritmo-btn .inm-ritmo-imp{font-size:20px;font-weight:600;color:inherit;margin:2px 0}
+.inm-ritmo-btn small{font-size:13px}
+.inm-mr-det{margin-top:10px}.inm-mr-det>summary{cursor:pointer;color:var(--navy,#10243e);font-weight:600;padding:6px 0}
+@media(max-width:640px){.inm-datos2{grid-template-columns:1fr}}

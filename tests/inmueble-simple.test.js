@@ -19,7 +19,8 @@ test('la vista simple de Comprar pregunta el ritmo, muestra los costes del prime
   assert.ok(h.indexOf('¿Cómo quiere poner el dinero?')>0);
   assert.ok(h.indexOf('Hoy pone')>0 && h.indexOf('tendrá libre un crédito de')>0, 'titular en lenguaje llano');
   assert.ok(h.indexOf('data-inm-field="aportacionInicial"')>0 && h.indexOf('data-inm-field="pagoAhorro"')>0);
-  assert.ok(h.indexOf('Primer día')>0 && h.indexOf('Costes de apertura')>0, 'costes de apertura visibles');
+  assert.ok(h.indexOf('Hay que reunir')>0 && h.indexOf('Costes de apertura (1,6 %)')>0, 'costes de apertura visibles');
+  assert.ok(h.indexOf('id="inm-resumen"')>0 && h.indexOf('Hoy pone')<h.indexOf('¿Cómo quiere poner el dinero?'), 'resumen fijo arriba');
   assert.ok(!EMOJI.test(h.replace(/[✓★]/g,'')), 'sin emojis: '+(h.match(EMOJI)||[]));
   // el ritmo va antes del camino; lo complejo está en secciones cerradas (sin atributo open)
   assert.ok(h.indexOf('inm-ritmo')<h.indexOf('inm-results-wrap'));
@@ -46,8 +47,9 @@ test('aportar de golpe el 40 % reduce la espera y el primer día incluye la comi
   vm.runInContext('_inmAdv=false; (function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFinBauspar(inm))); inm.estrategia="a";})()',c);
   const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
   const total=Math.round(o.ap+o.com).toLocaleString('de-DE')+' €';
-  assert.ok(h.indexOf('<b>'+total+'</b>')>0, 'primer día = aportación + comisión: '+total);
-  assert.ok(h.indexOf('aportación + costes de apertura')>0);
+  const tit=vm.runInContext('_inmTitular',c);
+  assert.ok(tit.indexOf('<b>'+total+'</b>')>0, 'hoy pone = aportación + comisión: '+total+' en '+tit);
+  assert.ok(tit.indexOf('costes de apertura')>0);
 });
 test('sin fondo de ahorro: la nota avisa cuando el líquido no cubre 3 meses de gastos', ()=>{
   const c=cargar(); c.rec={inmueble:{precio:250000}};
@@ -83,7 +85,7 @@ test('con el precio entero se avisa si el primer día supera el dinero propio, y
   assert.ok(vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c).indexOf('es más que el dinero propio indicado')>0);
   vm.runInContext('normalizeInmueble(rec).capitalPropio=132000',c);
   const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
-  assert.ok(h.indexOf('es más que el dinero propio')<0 && h.indexOf('le sobran 48.800 €')>0, 'sobran 132.000 − 83.200');
+  assert.ok(h.indexOf('es más que el dinero propio')<0 && vm.runInContext('_inmTitular',c).indexOf('Le sobran <b>48.800 €</b>')>0, 'sobran 132.000 − 83.200');
 });
 
 test('la fecha de asignación de la Modellrechnung manda sobre los 3,6 años (caso de Badenia: 200.000 €, 80.000 € + 100 €/mes, asignación 66 meses después)', ()=>{
