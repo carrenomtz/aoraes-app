@@ -31,7 +31,7 @@ test('en la vista simple el gráfico (Bausparvertrag, cuotas del préstamo) se v
   const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
   vm.runInContext('_inmAdv=false',c);
   vm.runInContext('inmuebleBlock(rec)',c);
-  assert.strictEqual(vm.runInContext('normalizeInmueble(rec).curvaModo',c),'plazo');
+  assert.strictEqual(vm.runInContext('normalizeInmueble(rec).curvaModo',c),'bauspar');
   vm.runInContext('(function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFinBauspar(inm))); inm.estrategia="a";})()',c);
   const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
   assert.ok(h.indexOf('inm-curve-svg')>0 && h.indexOf('inm-curve-svg')<h.indexOf('<details class="inm-sec"'), 'el gráfico va antes de las secciones cerradas');
@@ -103,4 +103,12 @@ test('la vista simple trae la ficha de la Modellrechnung con la fecha de asignac
   vm.runInContext('_inmAdv=false',c);
   const h=vm.runInContext('inmuebleBlock(rec)',c);
   assert.ok(h.indexOf('id="inm-mr-asig"')>0 && h.indexOf('id="inm-mr-inicio"')>0 && h.indexOf('Asignación según la Modellrechnung')>0 && h.indexOf('Cuota del préstamo según la Modellrechnung')>0);
+});
+
+test('las pestañas del gráfico van en el orden Ahorro del Bauspar, Banco, Plazo del Bauspar', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
+  vm.runInContext('_inmAdv=false; (function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFinBauspar(inm))); inm.estrategia="a";})()',c);
+  const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
+  const i=h.indexOf('>Ahorro del Bauspar<'), j=h.indexOf('>Banco<'), k=h.indexOf('>Plazo del Bauspar<');
+  assert.ok(i>0&&i<j&&j<k,'orden de pestañas '+[i,j,k]);
 });

@@ -460,7 +460,7 @@ function inmuebleCurvaSVG(precio,ptsEst,ptsBanco,mesesAhorroEst,mesesZinsbindung
 // Selector de qué cuota se varía en la gráfica (banco o Bausparvertrag) y botones discretos para encender/apagar cada línea
 // (el tooltip da la duración total de ese caso).
 function inmuebleCurvaChips(escen,modo){
-  var sel='<span class="inm-curve-modo" role="group" aria-label="Qué cuota se compara">'+[['banco','Banco'],['bauspar','Ahorro del Bauspar'],['plazo','Plazo del Bauspar']].map(function(m){
+  var sel='<span class="inm-curve-modo" role="group" aria-label="Qué cuota se compara">'+[['bauspar','Ahorro del Bauspar'],['banco','Banco'],['plazo','Plazo del Bauspar']].map(function(m){
     return '<button type="button" class="inm-modo'+(m[0]===modo?' on':'')+'" data-curva-modo="'+m[0]+'" aria-pressed="'+(m[0]===modo?'true':'false')+'">'+m[1]+'</button>';
   }).join('')+'</span>';
   return '<div class="inm-curve-chips" role="group" aria-label="Otras cuotas mensuales">'+sel+(escen.length?'<span>Otras opciones</span>':'')+escen.map(function(e){
@@ -979,7 +979,7 @@ function inmuebleBaseToggleHTML(inm){
 }
 var _inmTitular='';   // frase resumen de la vista simple: se muestra fija arriba (#inm-resumen)
 function inmuebleResultadoSimpleHTML(inm){
-  if(!inm.curvaModo) inm.curvaModo='plazo';   // el gráfico empieza por el Bausparvertrag y las distintas cuotas del préstamo, sin banco
+  if(!inm.curvaModo) inm.curvaModo='bauspar';   // el gráfico empieza por el ahorro del Bausparvertrag; luego banco y plazos
   var fin=inmuebleFinBauspar(inm), o=inmuebleOptSel(inm), cfg=inm[o], resto=inmuebleBaseResto(inm), P;
   _inmAhorroMes=Math.max(0,cfg.pagoAhorro||0);
   try{ P=inmuebleResultsHTML(fin,inm,true); } finally { _inmAhorroMes=null; }
