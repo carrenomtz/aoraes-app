@@ -85,3 +85,20 @@ test('con el precio entero se avisa si el primer día supera el dinero propio, y
   const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
   assert.ok(h.indexOf('es más que el dinero propio')<0 && h.indexOf('le sobran 48.800 €')>0, 'sobran 132.000 − 83.200');
 });
+
+test('la fecha de asignación de la Modellrechnung manda sobre los 3,6 años (caso de Badenia: 200.000 €, 80.000 € + 100 €/mes, asignación 66 meses después)', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,inicio:'2026-12'}};
+  const o=JSON.parse(vm.runInContext(`(function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,{aportacionInicial:80000,pagoAhorro:100,asigFecha:'2032-06',tilgungsbeitragPerMille:6,pagoPrestamo:1200}); inmuebleAplicarAsig(inm,'a');
+    var r=calcInmuebleOption(200000,inm.a); return JSON.stringify({meses:r.mesesAhorro,prest:Math.round(r.capitalPrestamo),cuota:r.cuotaPrestamo,mp:r.mesesPrestamo,anios:inm.a.anios});})()`,c));
+  assert.strictEqual(o.meses,66); assert.strictEqual(o.cuota,1200); assert.strictEqual(o.mp,105);
+  assert.ok(Math.abs(o.prest-115930.82)<600, 'préstamo cercano al de Badenia: '+o.prest);
+  vm.runInContext('(function(){var inm=normalizeInmueble(rec); delete inm.a.asigFecha; inmuebleAplicarAsig(inm,"a");})()',c);
+  const a=vm.runInContext('normalizeInmueble(rec).a',c);
+  assert.strictEqual(a.sinMinimoAhorro,undefined); assert.strictEqual(a.anios,3.6);
+});
+test('la vista simple trae la ficha de la Modellrechnung con la fecha de asignación editable', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000}};
+  vm.runInContext('_inmAdv=false',c);
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('id="inm-mr-asig"')>0 && h.indexOf('id="inm-mr-inicio"')>0 && h.indexOf('Asignación según la Modellrechnung')>0 && h.indexOf('Cuota del préstamo según la Modellrechnung')>0);
+});

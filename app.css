@@ -1200,3 +1200,4 @@
 .inm-titular{background:#faf7ee;border-left:3px solid var(--gold,#c9971c);padding:12px 16px;border-radius:8px;margin:10px 0;font-size:16px;line-height:1.5}
 /* Comprar simple: solo el Bausparvertrag; sin notas largas ni la fila del banco en el camino */
 .inm-simple #inm-results-wrap>.inm-curve-card>.inm-curve-note,.inm-simple #inm-results-wrap>.inm-rm>.inm-curve-note,.inm-simple #inm-results-wrap>.inm-rm .inm-rm-banco,.inm-simple #inm-results-wrap>.inm-rm .inm-rm-clave{display:none}
+.inm-link{background:none;border:0;color:var(--navy,#10243e);text-decoration:underline;cursor:pointer;font:inherit;padding:0}.inm-mr{margin-top:8px}

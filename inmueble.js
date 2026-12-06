@@ -934,6 +934,18 @@ function inmuebleTotalEspera(bs,cfg,p){
   var r=calcInmuebleOption(bs,Object.assign({},cfg,p)), m=r.mesesAhorro||0, com=(cfg.comision>=0?cfg.comision:INM_TARIFA_BAUSPAR.comision)/100*bs;
   return p.aportacionInicial+com+inmuebleCostePuente(bs,p.interesPuente||0,m)+(p.pagoAhorro||0)*m;
 }
+// Ficha de la Modellrechnung de Badenia: la fecha de asignación que da la Bausparkasse manda sobre el supuesto de 3,6 años. Se guarda como
+// cfg.asigFecha ('AAAA-MM') y se traduce a los campos que el cálculo ya usa (años de ahorro fijos, sin el mínimo supuesto). No cambia ninguna fórmula.
+function inmuebleMesesEntre(inicioStr,fechaStr){
+  var a=inmuebleInicioDate(inicioStr), m=/^(\d{4})-(\d{2})$/.exec(fechaStr||''); if(!m) return null;
+  return (+m[1]-a.getFullYear())*12+(+m[2]-1-a.getMonth());
+}
+function inmuebleAplicarAsig(inm,opt){
+  var cfg=inm[opt]; if(!cfg) return;
+  var meses=inmuebleMesesEntre(inm.inicio,cfg.asigFecha);
+  if(meses!=null&&meses>0){ cfg.anios=Math.max(BAUSPAR_MIN_ANIOS,Math.round(meses/12*100)/100); cfg.ahorroPorTiempo=true; cfg.sinMinimoAhorro=true; }
+  else { delete cfg.asigFecha; delete cfg.ahorroPorTiempo; delete cfg.sinMinimoAhorro; cfg.anios=defaultInmueble()[opt].anios; }
+}
 var INM_RITMO_ROT={todo:'Todo de golpe',mitad:'La mitad de golpe',cuarto:'Una cuarta parte de golpe',nada:'Solo mensualidad'};
 function inmuebleRitmoHTML(inm){
   var o=inmuebleOptSel(inm), cfg=inm[o], bs=inmuebleFinBauspar(inm), T=INM_TARIFA_BAUSPAR, resto=inmuebleBaseResto(inm);
@@ -949,8 +961,14 @@ function inmuebleRitmoHTML(inm){
     '<div class="inm-toprow inm-ritmo-campos">'+
       '<label class="inm-f"><span>Pone de golpe (máx. '+eur(tope)+')</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="aportacionInicial" value="'+Math.round(cfg.aportacionInicial||0)+'" step="500" min="0"><span class="inm-suf">€</span></span></label>'+
       '<label class="inm-f"><span>Pone cada mes</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="pagoAhorro" value="'+Math.round(cfg.pagoAhorro||0)+'" step="10" min="0"><span class="inm-suf">€/mes</span></span></label></div>'+
+    '<div class="inm-toprow inm-ritmo-campos inm-mr">'+
+      '<label class="inm-f"><span>Firma del contrato</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-mr-inicio" value="'+esc(inm.inicio||inmuebleMesInicioHoy())+'"></span></label>'+
+      '<label class="inm-f"><span>Asignación según la Modellrechnung (opcional)</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-mr-asig" value="'+esc(cfg.asigFecha||'')+'"></span></label>'+
+      '<label class="inm-f"><span>Cuota del préstamo según la Modellrechnung (opcional)</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="pagoPrestamo" value="'+(cfg.pagoPrestamo>0?Math.round(cfg.pagoPrestamo):'')+'" step="50" min="0" placeholder="automática"><span class="inm-suf">€/mes</span></span></label></div>'+
+    (cfg.asigFecha?'<p class="inm-eff-note"><span>Se usa la fecha de la Modellrechnung ('+fmtAnos(Math.max(1,inmuebleMesesEntre(inm.inicio,cfg.asigFecha)||0))+' desde la firma) en lugar de la estimación. <button type="button" class="inm-link" data-inm-mr-quitar="'+o+'">Quitar la fecha</button></span></p>':'<p class="inm-eff-note"><span>Si tienes la Modellrechnung de Badenia, escribe aquí su fecha de asignación: el cálculo la usará en lugar de la estimación.</span></p>')+
     '</div>';
 }
+function inmuebleMesInicioHoy(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
 function inmuebleBaseToggleHTML(inm){
   var resto=inmuebleBaseResto(inm);
   return '<div class="inm-f"><span>¿Qué importe cubre el Bausparvertrag?</span><div class="inm-quick">'+
@@ -966,6 +984,7 @@ function inmuebleResultadoSimpleHTML(inm){
   P.vivienda=inm.precio||0;
   P.comisionEur=(bs>0)?((cfg.comision>=0?cfg.comision:T.comision)/100*bs):0;
   P.ahorroMes=Math.max(0,cfg.pagoAhorro||0);   // lo que el cliente decide ahorrar al mes (la comisión se paga el primer día)
+  var anT=function(m){ return cfg.asigFecha?fmtAnos(m):inmuebleAnios(m); };   // con la fecha de la Modellrechnung se muestra el plazo exacto (5,5 años), no redondeado
   var sinElegir=!((cfg.aportacionInicial||0)>0||(cfg.pagoAhorro||0)>0);   // aún no ha dicho cómo quiere poner el dinero
   var momentos=sinElegir?'':inmuebleMomentosHTML(P);
   var cifras='';
@@ -973,14 +992,14 @@ function inmuebleResultadoSimpleHTML(inm){
     var hoy=(P.puente>0), mes=P.ahorroMes+(hoy?P.puente/r.mesesAhorro:0);
     cifras='<div class="inm-claves">'+
       '<div><span>Primer día</span><b>'+eur((r.aportacionInicial||0)+P.comisionEur)+'</b><small>aportación + costes de apertura'+((!resto&&inm.capitalPropio>(r.aportacionInicial||0)+P.comisionEur)?' · le sobran '+eur(inm.capitalPropio-(r.aportacionInicial||0)-P.comisionEur):'')+'</small></div>'+
-      '<div><span>Espera hasta el crédito</span><b>'+inmuebleAnios(r.mesesAhorro)+'</b><small>'+eur(mes)+' al mes · en total, con el primer día, '+eur((r.aportacionInicial||0)+P.comisionEur+(P.puente||0)+P.ahorroMes*r.mesesAhorro)+(hoy?' · '+(P.ahorroMes>0?eur(P.puente/r.mesesAhorro)+' de intereses + '+eur(P.ahorroMes)+' al contrato':'solo intereses'):'')+(r.mesesAhorro<=BAUSPAR_MIN_MESES?' · plazo estimado; la fecha exacta la confirma Badenia':'')+'</small></div>'+
+      '<div><span>Espera hasta el crédito</span><b>'+anT(r.mesesAhorro)+'</b><small>'+eur(mes)+' al mes · en total, con el primer día, '+eur((r.aportacionInicial||0)+P.comisionEur+(P.puente||0)+P.ahorroMes*r.mesesAhorro)+(hoy?' · '+(P.ahorroMes>0?eur(P.puente/r.mesesAhorro)+' de intereses + '+eur(P.ahorroMes)+' al contrato':'solo intereses'):'')+(r.mesesAhorro<=BAUSPAR_MIN_MESES?' · plazo estimado; la fecha exacta la confirma Badenia':'')+'</small></div>'+
       '<div><span>Después</span><b>'+eur(r.cuotaPrestamo||0)+'/mes</b><small>durante '+inmuebleAnios(r.mesesPrestamo||0)+'</small></div></div>';
   }
   var difC=r?Math.max(0,(r.cuotaAhorro||0)-(P.ahorroMes||0)):0;
   var titular='';
   if(!sinElegir&&r&&r.mesesAhorro>0&&!r.noAmortiza){
     var pr0=(r.aportacionInicial||0)+P.comisionEur, mes0=P.ahorroMes+((P.puente>0)?P.puente/r.mesesAhorro:0);
-    titular='<p class="inm-titular">Hoy pone <b>'+eur(pr0)+'</b>'+((r.aportacionInicial>0)?' ('+eur(r.aportacionInicial)+' de golpe y '+eur(P.comisionEur)+' de costes de apertura)':' (los costes de apertura)')+'. Paga unos <b>'+eur(mes0)+'</b> al mes mientras espera. En unos <b>'+inmuebleAnios(r.mesesAhorro)+'</b> tendrá libre un crédito de <b>'+eur(r.capitalPrestamo||0)+'</b>, que pagará con <b>'+eur(r.cuotaPrestamo||0)+'</b> al mes.</p>';
+    titular='<p class="inm-titular">Hoy pone <b>'+eur(pr0)+'</b>'+((r.aportacionInicial>0)?' ('+eur(r.aportacionInicial)+' de golpe y '+eur(P.comisionEur)+' de costes de apertura)':' (los costes de apertura)')+'. Paga unos <b>'+eur(mes0)+'</b> al mes mientras espera. En unos <b>'+anT(r.mesesAhorro)+'</b> tendrá libre un crédito de <b>'+eur(r.capitalPrestamo||0)+'</b>, que pagará con <b>'+eur(r.cuotaPrestamo||0)+'</b> al mes.</p>';
   }
   var cmp=(difC>=1?'<p class="inm-eff-note"><span>En esta comparación la comisión de apertura se reparte dentro de la cuota de ahorro (+'+eur(difC)+' al mes); en el camino de arriba se paga el primer día. Por eso las cuotas no coinciden.</span></p>':'')+inmuebleFraseResultadoHTML()+P.frase;
   var primer=(r?(r.aportacionInicial||0):0)+P.comisionEur, cap=inm.capitalPropio||0, liq=(inm.flujo&&inm.flujo.liquido)||0, aviso='';
@@ -1558,6 +1577,8 @@ function inmuebleOnClick(e){
   if(resc){ var cardEsc=document.querySelector('.inm-card[data-inm-card="'+resc.getAttribute('data-inm-cardopt')+'"]'); var patch=inmuebleEscenarioBauspar(resc.getAttribute('data-inm-escenario'),parseFloat(resc.getAttribute('data-inm-bsum'))||0);
     Object.keys(patch).forEach(function(k){ var inpE=cardEsc&&cardEsc.querySelector('[data-inm-field="'+k+'"]'); if(inpE){ inpE.value=patch[k]; inpE.dispatchEvent(new Event('input',{bubbles:true})); } });
     if(APP_HOST.wsRec){ normalizeInmueble(APP_HOST.wsRec).escenarioElegido=resc.getAttribute('data-inm-escenario'); inmuebleRedibujar(); scheduleInmuebleSave(); } return true; }
+  var rMrQ=e.target.closest('[data-inm-mr-quitar]');
+  if(rMrQ){ if(!APP_HOST.wsRec) return true; var inmQ=normalizeInmueble(APP_HOST.wsRec), oQ=rMrQ.getAttribute('data-inm-mr-quitar'); if(inmQ[oQ]){ delete inmQ[oQ].asigFecha; inmuebleAplicarAsig(inmQ,oQ); refreshInmuebleResults(true); scheduleInmuebleSave(); } return true; }
   var rBase=e.target.closest('[data-inm-base]');
   if(rBase){ if(!APP_HOST.wsRec) return true; var inmBa=normalizeInmueble(APP_HOST.wsRec); inmBa.baseBauspar=(rBase.getAttribute('data-inm-base')==='resto')?'resto':'precio'; inmuebleRedibujar(); scheduleInmuebleSave(); return true; }
   var rUso=e.target.closest('[data-inm-uso]');
@@ -1761,6 +1782,14 @@ function inmuebleOnInput(e){
         var limPI=inmuebleLimitar('pagoIgual',t.value); normalizeInmueble(APP_HOST.wsRec).pagoIgual=limPI.v; inmuebleMarcarRango(t,limPI.recortado,limPI.v);
         refreshInmuebleResults(); scheduleInmuebleSave();
         return true;
+      }
+      if(t.id==='inm-mr-inicio'||t.id==='inm-mr-asig'){
+        if(!APP_HOST.wsRec) return true;
+        var inmMR=normalizeInmueble(APP_HOST.wsRec), oMR=inmuebleOptSel(inmMR);
+        if(t.id==='inm-mr-inicio'){ if(/^\d{4}-\d{2}$/.test(t.value)) inmMR.inicio=t.value; else delete inmMR.inicio; inmuebleSyncFechaRefi(inmMR); }
+        else { if(/^\d{4}-\d{2}$/.test(t.value)) inmMR[oMR].asigFecha=t.value; else delete inmMR[oMR].asigFecha; }
+        ['a','b'].forEach(function(k){ if(inmMR[k].asigFecha) inmuebleAplicarAsig(inmMR,k); else if(k===oMR&&t.id==='inm-mr-asig') inmuebleAplicarAsig(inmMR,k); });
+        refreshInmuebleResults(); scheduleInmuebleSave(); return true;
       }
       if(t.id==='inm-inicio'){
         if(!APP_HOST.wsRec) return true;
