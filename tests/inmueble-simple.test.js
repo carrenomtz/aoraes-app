@@ -26,11 +26,15 @@ test('la vista simple de Comprar pregunta el ritmo, muestra los costes del prime
   assert.strictEqual((h.match(/<details class="inm-sec" open/g)||[]).length,0);
   assert.ok(h.indexOf('Comparar con el banco')>h.indexOf('inm-results-wrap'));
 });
-test('en la vista simple el gráfico empieza por el Bausparvertrag, no por el banco', ()=>{
+test('en la vista simple el gráfico (Bausparvertrag, cuotas del préstamo) se ve sin abrir nada y no empieza por el banco', ()=>{
   const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
   vm.runInContext('_inmAdv=false',c);
   vm.runInContext('inmuebleBlock(rec)',c);
-  assert.strictEqual(vm.runInContext('normalizeInmueble(rec).curvaModo',c),'bauspar');
+  assert.strictEqual(vm.runInContext('normalizeInmueble(rec).curvaModo',c),'plazo');
+  vm.runInContext('(function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFinBauspar(inm))); inm.estrategia="a";})()',c);
+  const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
+  assert.ok(h.indexOf('inm-curve-svg')>0 && h.indexOf('inm-curve-svg')<h.indexOf('<details class="inm-sec"'), 'el gráfico va antes de las secciones cerradas');
+  assert.ok(h.indexOf('Gráfico: cuánto queda por pagar')<0);
 });
 test('aportar de golpe el 40 % reduce la espera y el primer día incluye la comisión del 1,6 %', ()=>{
   const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};

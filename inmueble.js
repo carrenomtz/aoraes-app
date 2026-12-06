@@ -684,6 +684,8 @@ function inmuebleRefiResultsHTML(refi,asParts,inm){
 // Roadmap para el cliente (Comprar): cada camino como una fila de etapas con una sola cifra grande por etapa, en vez de la gráfica
 // técnica. Bausparvertrag: ahorro (+ puente si se compra hoy) → asignación → préstamo → pagado. Banco: préstamo → fin del tipo fijo
 // (deuda que queda) → pagado. Debajo, la deuda que al banco aún le queda cuando el Bausparvertrag ya está pagado.
+// Vista simple: la cuota de ahorro que ve el cliente es la que escribe el asesor (la comisión se paga el primer día). null = la del cálculo.
+var _inmAhorroMes=null;
 function inmuebleRoadmapComprarHTML(precio,rEst,rk,estCfg,puente,zMeses,ptsBanco,x){
   x=x||{}; var bsum=x.bsum||precio, rL=x.rL||null, rLc=rL?rL.cuotaPrestamo:0, renov=x.renov||null;
   if(!(precio>0)||rEst.noAmortiza||rk.noAmortiza||(rL&&rL.noAmortiza)) return '';
@@ -697,7 +699,7 @@ function inmuebleRoadmapComprarHTML(precio,rEst,rk,estCfg,puente,zMeses,ptsBanco
   var conBanco=rL?' <span>+ banco para el resto</span>':'';
   if(rEst.mesesAhorro>0){
     e+=paso(++n,hoy?'<span>Compras y ahorras</span>':'<span>Ahorras, aún sin comprar</span>','<span>Desde hoy,</span> <b>'+inmuebleAnios(rEst.mesesAhorro)+'</b>',
-      eur(rEst.cuotaAhorro+(hoy?puente/rEst.mesesAhorro:0)+rLc)+'/mes',(hoy?'<span>ahorro + intereses del puente</span>':'<span>de ahorro</span>')+conBanco+(rEst.aportacionInicial>0?' <span>· aportación inicial</span> <b>'+eur(rEst.aportacionInicial)+'</b>':''));
+      eur(((_inmAhorroMes!=null)?_inmAhorroMes:rEst.cuotaAhorro)+(hoy?puente/rEst.mesesAhorro:0)+rLc)+'/mes',(hoy?'<span>ahorro + intereses del puente</span>':'<span>de ahorro</span>')+conBanco+(rEst.aportacionInicial>0?' <span>· aportación inicial</span> <b>'+eur(rEst.aportacionInicial)+'</b>':''));
     e+=paso(++n,'<span>Asignación del contrato</span>','<b>'+inmuebleMesAnio(rEst.mesesAhorro)+'</b> <span>(estimada, pendiente de Badenia)</span>'+((rEst.mesesObjetivo<rEst.mesesAhorro)?' <span>· ahorro mínimo reunido</span> <b>'+(rEst.mesesObjetivo>0?inmuebleMesAnio(rEst.mesesObjetivo):'desde el inicio')+'</b>':''),
       eur(rEst.objetivoAhorro),'<span>ahorrados, más</span> <b>'+eur(rEst.capitalPrestamo)+'</b> <span>de préstamo</span>');
   }
@@ -956,8 +958,10 @@ function inmuebleBaseToggleHTML(inm){
     '<button type="button" data-inm-base="resto" aria-pressed="'+(resto?'true':'false')+'">Solo lo que falta tras el dinero propio</button></div></div>';
 }
 function inmuebleResultadoSimpleHTML(inm){
-  if(!inm.curvaModo) inm.curvaModo='bauspar';   // el gráfico empieza siempre por el Bausparvertrag sin banco
-  var fin=inmuebleFinBauspar(inm), P=inmuebleResultsHTML(fin,inm,true), o=inmuebleOptSel(inm), cfg=inm[o], resto=inmuebleBaseResto(inm);
+  if(!inm.curvaModo) inm.curvaModo='plazo';   // el gráfico empieza por el Bausparvertrag y las distintas cuotas del préstamo, sin banco
+  var fin=inmuebleFinBauspar(inm), o=inmuebleOptSel(inm), cfg=inm[o], resto=inmuebleBaseResto(inm), P;
+  _inmAhorroMes=Math.max(0,cfg.pagoAhorro||0);
+  try{ P=inmuebleResultsHTML(fin,inm,true); } finally { _inmAhorroMes=null; }
   var r=P.rEst, bs=fin, T=INM_TARIFA_BAUSPAR;
   P.vivienda=inm.precio||0;
   P.comisionEur=(bs>0)?((cfg.comision>=0?cfg.comision:T.comision)/100*bs):0;
@@ -983,11 +987,11 @@ function inmuebleResultadoSimpleHTML(inm){
   if(!resto&&primer>cap+0.5) aviso='<p class="inm-ritmo-aviso"><span>El primer día ('+eur(primer)+') es más que el dinero propio indicado ('+eur(cap)+'). Reduce la aportación o sube el dinero propio.</span></p>';
   else if(resto&&liq>0&&primer+cap>liq+0.5) aviso='<p class="inm-ritmo-aviso"><span>El primer día ('+eur(primer)+') más el dinero propio ya usado ('+eur(cap)+') suman '+eur(primer+cap)+', más que el ahorro líquido del análisis ('+eur(liq)+'). Reduce la aportación o el dinero propio.</span></p>';
   function sec(titulo,cuerpo,nota){ return '<details class="inm-sec"><summary>'+titulo+(nota?' <small>'+nota+'</small>':'')+'</summary><div class="inm-sec-body">'+cuerpo+'</div></details>'; }
-  return (resto?inmuebleFinLine(inm):'')+aviso+titular+cifras+(momentos||'<p class="inm-eff-note"><span>'+(sinElegir?'Elija arriba cómo quiere poner el dinero y aquí verá cuándo tendrá libre el crédito.':'Completa el precio y el ritmo para ver el camino del crédito.')+'</span></p>')+
+  return (resto?inmuebleFinLine(inm):'')+aviso+titular+cifras+(momentos?(P.curva+P.roadmap):'<p class="inm-eff-note"><span>'+(sinElegir?'Elija arriba cómo quiere poner el dinero y aquí verá cuándo tendrá libre el crédito.':'Completa el precio y el ritmo para ver el camino del crédito.')+'</span></p>')+
     '<div class="inm-secs">'+
       sec('Comparar con el banco',cmp+P.cards,'tipo de interés y hipoteca directa')+
       sec('Otras formas de aportar',inmuebleCasosAporteHTML(o,cfg,fin,inm.banco.interesPrestamo),'tabla comparativa')+
-      sec('Gráfico: cuánto queda por pagar',P.curva)+
+      sec('Paso a paso, en palabras',momentos)+
       sec('Capacidad de pago',P.capacidad||'<p class="inm-eff-note"><span>Indica el ingreso del hogar en opciones avanzadas.</span></p>')+
     '</div>';
 }
