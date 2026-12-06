@@ -7,7 +7,7 @@ const ini = html.indexOf('function grenzsteuersatz(gross){'), fin = html.indexOf
 assert(ini > 0 && fin > ini, 'no se encuentra el motor en jubilacion.html');
 const codigo = html.slice(ini, fin).replace('new Date().getFullYear()', '2026');
 const ctx = { Math, Intl, Set, document: { getElementById: () => ({}) }, AORAES_IMPUESTO: require('../impuesto.js'), AORAES_RIESTER: require('../riester.js') }; vm.createContext(ctx);   // la tarifa vive en impuesto.js, compartida con Análisis
-vm.runInContext(codigo + '\nthis.S=S; this.INSURERS=INSURERS; this.grenzsteuersatz=grenzsteuersatz; this.calc=calc; this.calcRiester=calcRiester; this.calcGeneric=calcGeneric; this.fvGeneric=fvGeneric; this.fvIns=fvIns; this.fvETF=fvETF; this.fvETFdetailed=fvETFdetailed; this.calcETFonly=calcETFonly; this.ertragsanteil=ertragsanteil; this.besteuerungsanteilForYear=besteuerungsanteilForYear; this.BASISRENTE_LIMIT=BASISRENTE_LIMIT; this.basisrenteMargenAnual=basisrenteMargenAnual; this.basisrenteDeducibleAnual=basisrenteDeducibleAnual; this.GRV=GRV; this.RIESTER=RIESTER; this.effectiveTaxRate=effectiveTaxRate; this.cuotaEStG=cuotaEStG; this.ahorroFiscalAnual=ahorroFiscalAnual;', ctx);
+vm.runInContext(codigo + '\nthis.S=S; this.cuentasRuerup=cuentasRuerup; this.cuentasRiester=cuentasRiester; this.cuentasTablaHTML=cuentasTablaHTML; this.CUENTAS_PIE_RUERUP=CUENTAS_PIE_RUERUP; this.CUENTAS_PIE_RIESTER=CUENTAS_PIE_RIESTER; this.INSURERS=INSURERS; this.grenzsteuersatz=grenzsteuersatz; this.calc=calc; this.calcRiester=calcRiester; this.calcGeneric=calcGeneric; this.fvGeneric=fvGeneric; this.fvIns=fvIns; this.fvETF=fvETF; this.fvETFdetailed=fvETFdetailed; this.calcETFonly=calcETFonly; this.ertragsanteil=ertragsanteil; this.besteuerungsanteilForYear=besteuerungsanteilForYear; this.BASISRENTE_LIMIT=BASISRENTE_LIMIT; this.basisrenteMargenAnual=basisrenteMargenAnual; this.basisrenteDeducibleAnual=basisrenteDeducibleAnual; this.GRV=GRV; this.RIESTER=RIESTER; this.effectiveTaxRate=effectiveTaxRate; this.cuotaEStG=cuotaEStG; this.ahorroFiscalAnual=ahorroFiscalAnual;', ctx);
 let passed = 0, failed = 0;
 function test(name, fn) { try { fn(); passed++; console.log('  ok   ' + name); } catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + e.message); } }
 const near = (a, b, t, m) => assert(Math.abs(a - b) <= t, (m || '') + ' esperado ' + b + ' obtenido ' + a);
@@ -216,6 +216,90 @@ test('la etiqueta del ahorro fiscal habla de tipo MEDIO sobre la aportación (ES
   base(); Object.assign(ctx.S, { monthly: 1000, split: 100 }); const ded = Math.min(1000 * 12, ctx.BASISRENTE_LIMIT.single), medio = ctx.ahorroFiscalAnual(ded) / ded;
   assert(medio > 0 && medio < ctx.effectiveTaxRate(), 'el medio es menor que el marginal con deducciones grandes'); near(medio, 3832 / 12000, 1e-3);
   ctx.S.marginOverride = 30; near(ctx.ahorroFiscalAnual(ded) / ded, 0.30, 1e-12);
+});
+
+console.log('\nCuadro de cuentas (Rürup y Riester)');
+// «1.234,5 €» → 1234.5 ; «73,8 %» → 73.8
+const num = (t) => Number(String(t).replace(/\./g, '').replace(',', '.').replace(/[^\d.\-]/g, ''));
+const fila = (filas, rotulo) => { const f = filas.find((x) => x[0] === rotulo); assert(f, 'falta la fila «' + rotulo + '»'); return f; };
+test('Rürup, caso 2 del experto (zvE 60.000 €, Rürup 6.000 €/año): cuota 14.233 − 11.980 = ahorro 2.253 €/año y esfuerzo neto 3.747 €/año, con las cuentas visibles', () => {
+  base(); Object.assign(ctx.S, { salary: 76924, monthly: 500, split: 100 });   // 76.924 × 78 % = 60.000,72 → la ley redondea a 60.000
+  const c = ctx.cuentasRuerup();
+  assert.strictEqual(c.aportAnual, 6000); assert.strictEqual(c.ded, 6000); assert.strictEqual(c.cuotaSin, 14233); assert.strictEqual(c.cuotaCon, 11980);
+  assert.strictEqual(c.ahorro, 2253); assert.strictEqual(c.esfuerzoNeto, 3747); assert.strictEqual(c.ahorroTotal, 2253 * 30);
+  assert.strictEqual(fila(c.filas, 'Ahorro fiscal al año')[1], '14.233 € − 11.980 €'); assert.strictEqual(fila(c.filas, 'Ahorro fiscal al año')[2], '2.253 €');
+  assert.strictEqual(fila(c.filas, 'Lo que te cuesta de verdad al año')[1], '6.000 € − 2.253 €'); assert.strictEqual(fila(c.filas, 'Lo que te cuesta de verdad al año')[2], '3.747 €');
+  near(ctx.calc('generali', 30).subsidyTotal, 2253 * 30, 1e-6);
+});
+test('Rürup: el cuadro coincide con calc() (ahorro total = subsidyTotal) en todas las combinaciones de sueldo, aportación, reparto y tipo fijado a mano', () => {
+  let n = 0;
+  [0, 20000, 40000, 60000, 90000, 150000].forEach((sal) => [0, 100, 300, 1000, 3000].forEach((mo) => [0, 50, 100].forEach((sp) => [null, 30].forEach((ov) => {
+    base(); Object.assign(ctx.S, { salary: sal, monthly: mo, split: sp, marginOverride: ov });
+    const c = ctx.cuentasRuerup(), r = ctx.calc('generali', ctx.S.retire - ctx.S.age);
+    near(c.ahorroTotal, r.subsidyTotal, 1e-6, [sal, mo, sp, ov].join('/')); near(c.esfuerzoNeto, c.aportAnual - c.ahorro, 1e-9);
+    assert(c.ded <= c.aportAnual + 1e-9 && c.ded <= c.margen + 1e-9 && c.ded >= 0, 'la parte que desgrava no puede pasar de la aportación ni del margen');
+    n++;
+  }))));
+  assert.strictEqual(n, 6 * 5 * 3 * 2);
+});
+test('Rürup: las cifras que se ven cuadran entre sí (margen = límite − cotización; ahorro = impuesto sin − impuesto con; total = ahorro × años) rehaciendo las cuentas con los textos mostrados', () => {
+  [[60000, 300, 50, null], [60000, 3000, 100, null], [76923, 333.33, 70, null], [45000, 777, 100, 25], [150000, 1000, 100, null]].forEach(([sal, mo, sp, ov]) => {
+    base(); Object.assign(ctx.S, { salary: sal, monthly: mo, split: sp, marginOverride: ov });
+    const f = ctx.cuentasRuerup().filas, v = (r) => num(fila(f, r)[2]), years = ctx.S.retire - ctx.S.age;
+    near(v('Margen que queda del límite del Rürup'), 30826 - v('Cotización a la pensión pública (tú y tu empresa)'), 0.011, 'margen ' + sal);
+    near(v('Parte de la aportación que desgrava'), Math.min(v('Aportación al Rürup al año'), v('Margen que queda del límite del Rürup')), 0.011);
+    if (ov == null) near(v('Ahorro fiscal al año'), v('Impuesto sin desgravar (tarifa 2026)') - v('Impuesto desgravando (tarifa 2026)'), 0.011, 'ahorro ' + sal);
+    else near(v('Ahorro fiscal al año (tipo fijado a mano)'), v('Parte de la aportación que desgrava') * ov / 100, 0.011);
+    near(v('Ahorro fiscal durante toda la aportación'), v(ov == null ? 'Ahorro fiscal al año' : 'Ahorro fiscal al año (tipo fijado a mano)') * years, 0.011 * years);
+    near(v('Lo que te cuesta de verdad al año'), v('Aportación al Rürup al año') - v(ov == null ? 'Ahorro fiscal al año' : 'Ahorro fiscal al año (tipo fijado a mano)'), 0.011);
+  });
+});
+test('Riester, caso 3 del experto (sueldo 40.000 €, 1 hijo): Zulage completa 475 €, aportación mínima 1.125 € (= 4 % × 40.000 − 475), sugerida 94 €/mes y Zulage íntegra', () => {
+  base(); Object.assign(ctx.S, { salary: 40000, riesterKids: 1, riesterKidsOld: 0, riesterMonthly: null });
+  const c = ctx.cuentasRiester();
+  assert.strictEqual(fila(c.filas, 'Zulage completa (ayuda base + ayuda por hijos)')[1], '175 € + 1 × 300 €'); assert.strictEqual(fila(c.filas, 'Zulage completa (ayuda base + ayuda por hijos)')[2], '475 €');
+  assert.strictEqual(fila(c.filas, 'Aportación mínima para cobrar toda la Zulage')[1], 'max(60 €; 1.600 € − 475 €)'); assert.strictEqual(fila(c.filas, 'Aportación mínima para cobrar toda la Zulage')[2], '1.125 €');
+  assert.strictEqual(fila(c.filas, 'Tu aportación al año (sugerida)')[1], '94 € × 12'); assert.strictEqual(fila(c.filas, 'Zulage que recibes')[1], '475 € × 100 %'); assert.strictEqual(fila(c.filas, 'Zulage que recibes')[2], '475 €');
+});
+test('Riester: el cuadro coincide con calcRiester() en todas las combinaciones y las cifras que se ven cuadran entre sí', () => {
+  let n = 0;
+  [20000, 40000, 60000, 90000].forEach((sal) => [[0, 0], [1, 0], [2, 1], [3, 3]].forEach(([k, o]) => [null, 0, 50, 120, 400].forEach((mo) => [null, 28].forEach((ov) => {
+    base(); Object.assign(ctx.S, { salary: sal, riesterKids: k, riesterKidsOld: o, riesterMonthly: mo, marginOverride: ov });
+    const c = ctx.cuentasRiester(), r = ctx.calcRiester(), f = c.filas, v = (x) => num(fila(f, x)[2]);
+    near(v('Zulage completa (ayuda base + ayuda por hijos)'), r.zulageBase, 0.011); near(v('Aportación mínima para cobrar toda la Zulage'), r.mindesteigenbeitrag, 0.011);
+    near(v('Zulage que recibes'), r.zulage, 0.011); near(v('Fomento estatal al año'), r.beneficioAnual, 0.011); near(v('Capital adicional al jubilarte'), r.capitalAdicional, 0.011);
+    near(v('Fomento estatal al año'), v('Zulage que recibes') + v('Desgravación adicional (Günstigerprüfung)'), 0.021, 'fomento = Zulage + adicional');
+    near(v('Importe fomentado (aportación + Zulage, con tope)'), Math.min(2100, r.annualOwn + r.zulage), 0.011);
+    near(r.capitalAdicional, ctx.fvGeneric(0, r.beneficioAnual / 12, ctx.S.ret, r.years), 1e-6);
+    const sav = ov == null ? 'Ahorro fiscal por deducirlo' : 'Ahorro fiscal por deducirlo (tipo fijado a mano)'; near(v(sav), r.taxSaving, 0.011);
+    if (ov == null) near(v(sav), v('Impuesto sin desgravar (tarifa 2026)') - v('Impuesto desgravando (tarifa 2026)'), 0.011);
+    n++;
+  }))));
+  assert.strictEqual(n, 4 * 4 * 5 * 2);
+});
+test('el cuadro nunca saca «undefined», «NaN» ni «Infinity» y conserva el estado abierto (details open)', () => {
+  [[60000, 300, 50], [0, 0, 0], [150000, 5000, 100], [60000, 100, 0]].forEach(([sal, mo, sp]) => {
+    base(); Object.assign(ctx.S, { salary: sal, monthly: mo, split: sp });
+    [ctx.cuentasRuerup().filas, ctx.cuentasRiester().filas].forEach((f) => { const h = ctx.cuentasTablaHTML('t', f, 'pie', true); assert(!/undefined|NaN|Infinity/.test(h), h.slice(0, 200)); assert(h.startsWith('<details class="cuentas" open>')); assert(ctx.cuentasTablaHTML('t', f, 'pie', false).startsWith('<details class="cuentas">')); });
+  });
+});
+test('el cuadro está cableado en la página (contenedores, pintado con estado abierto y fallo aislado) y todos sus textos tienen traducción al alemán y al inglés', () => {
+  assert(html.includes('id="cuentas-ruerup"') && html.includes('id="cuentas-riester"')); assert(/function pintarCuentas\(host,titulo,filas,pie\)/.test(html) && /prev&&prev\.open/.test(html));
+  assert(/try\{ const cr=cuentasRuerup\(\)/.test(html) && /try\{ pintarCuentas\(\$\('cuentas-riester'\)/.test(html), 'si el cuadro falla no debe romper el resultado principal');
+  const mapa = (n) => { const i = html.indexOf('window.' + n + ' = '), l = html.slice(i, html.indexOf('\n', i)); return JSON.parse(l.slice(l.indexOf('=') + 1).trim().replace(/;$/, '')); };
+  const DE = mapa('I18N_DE_JUB'), EN = mapa('I18N_EN_JUB'), NUMRE = /\d+(?:[.,\/:]\d+)*/g;
+  const tpl = (t) => { const k = []; return t.replace(NUMRE, (m) => { k.push(m); return '{' + (k.length - 1) + '}'; }); };
+  const textos = new Set(['Concepto', 'Cuenta', 'Resultado', 'Ver las cuentas del ahorro fiscal (Rürup)', 'Ver las cuentas del fomento estatal (Riester)', ctx.CUENTAS_PIE_RUERUP, ctx.CUENTAS_PIE_RIESTER]);
+  [[60000, 300, 50, null, 0, 0, null], [150000, 5000, 100, 30, 2, 1, 50], [30000, 100, 100, null, 3, 3, 400], [60000, 300, 50, null, 0, 0, 0]].forEach(([sal, mo, sp, ov, k, o, rm]) => {
+    base(); Object.assign(ctx.S, { salary: sal, monthly: mo, split: sp, marginOverride: ov, riesterKids: k, riesterKidsOld: o, riesterMonthly: rm });
+    ctx.cuentasRuerup().filas.concat(ctx.cuentasRiester().filas).forEach((f) => { textos.add(f[0]); textos.add(f[1]); });
+  });
+  let comprobados = 0;
+  textos.forEach((t) => {
+    const k = tpl(t); if (!/[A-Za-záéíóúñüÁÉÍÓÚÑÜ]{3,}/.test(k.replace(/\b(min|max)\b/g, ''))) return;   // solo números y símbolos: no hay nada que traducir
+    assert(Object.prototype.hasOwnProperty.call(DE, k), 'falta en alemán: ' + k); assert(Object.prototype.hasOwnProperty.call(EN, k), 'falta en inglés: ' + k); comprobados++;
+  });
+  assert(comprobados >= 30, 'se esperaban muchos textos traducibles, hay ' + comprobados);
 });
 
 console.log('\n' + passed + ' correctas, ' + failed + ' fallidas'); process.exit(failed ? 1 : 0);
