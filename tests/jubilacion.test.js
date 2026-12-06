@@ -7,7 +7,7 @@ const ini = html.indexOf('function grenzsteuersatz(gross){'), fin = html.indexOf
 assert(ini > 0 && fin > ini, 'no se encuentra el motor en jubilacion.html');
 const codigo = html.slice(ini, fin).replace('new Date().getFullYear()', '2026');
 const ctx = { Math, Intl, Set, document: { getElementById: () => ({}) }, AORAES_IMPUESTO: require('../impuesto.js'), AORAES_RIESTER: require('../riester.js') }; vm.createContext(ctx);   // la tarifa vive en impuesto.js, compartida con Análisis
-vm.runInContext(codigo + '\nthis.S=S; this.INSURERS=INSURERS; this.grenzsteuersatz=grenzsteuersatz; this.calc=calc; this.calcRiester=calcRiester; this.calcGeneric=calcGeneric; this.fvGeneric=fvGeneric; this.fvIns=fvIns; this.fvETF=fvETF; this.fvETFdetailed=fvETFdetailed; this.calcETFonly=calcETFonly; this.ertragsanteil=ertragsanteil; this.besteuerungsanteilForYear=besteuerungsanteilForYear; this.BASISRENTE_LIMIT=BASISRENTE_LIMIT; this.RIESTER=RIESTER; this.effectiveTaxRate=effectiveTaxRate; this.cuotaEStG=cuotaEStG; this.ahorroFiscalAnual=ahorroFiscalAnual;', ctx);
+vm.runInContext(codigo + '\nthis.S=S; this.INSURERS=INSURERS; this.grenzsteuersatz=grenzsteuersatz; this.calc=calc; this.calcRiester=calcRiester; this.calcGeneric=calcGeneric; this.fvGeneric=fvGeneric; this.fvIns=fvIns; this.fvETF=fvETF; this.fvETFdetailed=fvETFdetailed; this.calcETFonly=calcETFonly; this.ertragsanteil=ertragsanteil; this.besteuerungsanteilForYear=besteuerungsanteilForYear; this.BASISRENTE_LIMIT=BASISRENTE_LIMIT; this.basisrenteMargenAnual=basisrenteMargenAnual; this.basisrenteDeducibleAnual=basisrenteDeducibleAnual; this.GRV=GRV; this.RIESTER=RIESTER; this.effectiveTaxRate=effectiveTaxRate; this.cuotaEStG=cuotaEStG; this.ahorroFiscalAnual=ahorroFiscalAnual;', ctx);
 let passed = 0, failed = 0;
 function test(name, fn) { try { fn(); passed++; console.log('  ok   ' + name); } catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + e.message); } }
 const near = (a, b, t, m) => assert(Math.abs(a - b) <= t, (m || '') + ' esperado ' + b + ' obtenido ' + a);
@@ -166,11 +166,20 @@ test('ahorro fiscal de un Rürup dentro del límite = cuota sin la aportación �
   base(); ctx.S.monthly = 1000; ctx.S.split = 50; const c = ctx.calc('generali', 30), zve = 60000 * 0.78;
   near(c.taxSave * 12, Tley(zve) - Tley(zve - 6000), 1e-6); assert(c.taxSave < 500 * ctx.effectiveTaxRate(), 'menos que el cálculo con tipo marginal');
 });
-test('el ahorro fiscal NO supera el límite deducible de la Basisrente (30.826 €/año): aportar 36.000 € al año deduce solo 30.826 €', () => {
-  base(); Object.assign(ctx.S, { monthly: 3000, split: 100 }); const c = ctx.calc('generali', 30);
-  const zve = 60000 * 0.78; near(c.taxSave * 12, Tley(zve) - Tley(zve - ctx.BASISRENTE_LIMIT.single), 1e-6); assert(c.taxSave * 12 < Tley(zve) - Tley(zve - 36000), 'deducir 36.000 € daría más que el tope');
-  base(); Object.assign(ctx.S, { monthly: 2568, split: 100 }); const justo = ctx.calc('generali', 30); near(justo.taxSave * 12, Tley(zve) - Tley(zve - 2568 * 12), 1e-6);
+test('el límite de la Basisrente (30.826 €) es común con la pensión pública: con sueldo 60.000 € la gRV ocupa 11.160 € (18,6 %) y solo quedan 19.666 € deducibles como Rürup', () => {
+  base(); near(ctx.basisrenteMargenAnual(), 30826 - 0.186 * 60000, 1e-9); near(ctx.basisrenteMargenAnual(), 19666, 1e-9);
+  Object.assign(ctx.S, { monthly: 3000, split: 100 }); const c = ctx.calc('generali', 30), zve = 60000 * 0.78;
+  near(c.taxSave * 12, Tley(zve) - Tley(zve - 19666), 1e-6); assert(c.taxSave * 12 < Tley(zve) - Tley(zve - ctx.BASISRENTE_LIMIT.single), 'deducir los 30.826 € completos daría más que el margen real');
+  base(); Object.assign(ctx.S, { monthly: 1638, split: 100 }); const justo = ctx.calc('generali', 30); near(justo.taxSave * 12, Tley(zve) - Tley(zve - 1638 * 12), 1e-6);   // 19.656 € < 19.666 €: se deduce entero
 });
+test('Rürup: con aportación moderada (caso 2 del experto: sueldo 60.000 €, Rürup 6.000 €) se deduce entera; con sueldo sobre el techo de cotización la gRV deja de crecer', () => {
+  base(); Object.assign(ctx.S, { monthly: 1000, split: 50 }); near(ctx.basisrenteDeducibleAnual(6000), 6000, 1e-9);
+  const zve = 60000 * 0.78; near(ctx.calc('generali', 30).taxSave * 12, Tley(zve) - Tley(zve - 6000), 1e-6);
+  base(); ctx.S.salary = 150000; near(ctx.basisrenteMargenAnual(), 30826 - 0.186 * 101400, 1e-9);   // el sueldo por encima del techo no aumenta lo cotizado
+  ctx.S.salary = 0; near(ctx.basisrenteMargenAnual(), 30826, 1e-9);
+  assert.strictEqual(ctx.basisrenteDeducibleAnual(-5), 0);
+});
+
 test('más aportación nunca da menos capital, y más rentabilidad tampoco', () => {
   base(); let prev = -1; [100, 200, 300, 600, 1200].forEach((m) => { ctx.S.monthly = m; const n = ctx.calc('generali', 30).net; assert(n > prev); prev = n; });
   base(); prev = -1; [2, 4, 6, 8].forEach((r) => { ctx.S.ret = r; const n = ctx.calc('generali', 30).net; assert(n > prev); prev = n; });

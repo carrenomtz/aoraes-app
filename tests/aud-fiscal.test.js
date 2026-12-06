@@ -179,12 +179,13 @@ test('PEN-006: rentabilidad neta asumida 6 % por defecto, nominal /12; el capita
 });
 
 // ================= Jubilación (jubilacion.html): fiscalidad y productos =================
-test('RET-004 (L, hallazgo): el ahorro de Basisrente asume libre TODO el tope de 30.826 € (soltero), sin descontar cotizaciones DRV/empleador',()=>{
-  has(jub,/ahorroFiscalAnual\(Math\.min\(ruerup\*12,BASISRENTE_LIMIT\.single\)\)\/12/);
-  // Ilustración (asalariado con bruto 60.000 €, DRV 18,6 % = 11.160 €): tope libre ≈ 30.826 − 11.160 = 19.666 €
+test('RET-004 (resuelto): el ahorro de Basisrente descuenta del tope de 30.826 € (soltero) las cotizaciones a la gRV; con sueldo 60.000 € quedan 19.666 € deducibles',()=>{
+  has(jub,/ahorroFiscalAnual\(basisrenteDeducibleAnual\(ruerup\*12\)\)\/12/);
+  has(jub,/const GRV=\{rateTotal:0\.186,bbg:101400\};/);
+  has(jub,/function basisrenteMargenAnual\(\)\{ const grv=GRV\.rateTotal\*Math\.min\(Math\.max\(0,S\.salary\|\|0\),GRV\.bbg\); return Math\.max\(0,BASISRENTE_LIMIT\.single-grv\); \}/);
   const zve=60000*0.78, libre=30826-0.186*60000;
-  const conTope=T.ahorroPorDeduccion(zve,Math.min(24000,30826)), conLibre=T.ahorroPorDeduccion(zve,Math.min(24000,libre));
-  assert.ok(conTope>conLibre); console.log(`  Basisrente 24.000 €/año: ahorro con tope completo ${conTope} € vs con tope libre ${Math.round(libre)} € → ${conLibre} € (diferencia ${conTope-conLibre} €)`);
+  assert.ok(Math.abs(libre-19666)<1e-9);
+  assert.ok(T.ahorroPorDeduccion(zve,libre)<T.ahorroPorDeduccion(zve,30826),'deducir el tope completo daría más que el margen real');
 });
 test('RET-005 (hallazgo): tipo fiscal en jubilación = 65 % del marginal actual; Besteuerungsanteil para Rürup y Ertragsanteil para la privada',()=>{
   has(jub,/jr=Math\.round\(taxRate\*100\*0\.65\)\/100/); has(jub,/rMoN=rMoG\*\(1-bst\*jr\), pMoN=pMoG\*\(1-ea\*jr\)|const rMoN=rMoG\*\(1-bst\*jr\), pMoN=pMoG\*\(1-ea\*jr\)|rMoN=rMoG\*\(1-bst\*jr\)/);
