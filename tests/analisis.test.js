@@ -116,14 +116,15 @@ test('sin hijos escritos la lista va vacía, y sin nombre de cliente la ficha no
 const V = leer('vsp.html');
 const estado = { ramos: {}, freq: 'mensual', years: '5' };
 const RK = ['haftpflicht', 'hausrat', 'glas', 'wohngebaude', 'rechtsschutz', 'gesundheit', 'unfall'];
-const ctxV = { Math, parseFloat, R: {}, RAMO_KEYS: RK, $: (id) => ({ value: id === 'v-payment-freq' ? estado.freq : estado.years }) }; vm.createContext(ctxV);
+const ctxV = { Math, parseFloat, R: {}, RAMO_KEYS: RK, KUNDENBONUS_RAMOS: ['haftpflicht', 'hausrat', 'glas', 'wohngebaude', 'unfall'], $: (id) => ({ value: id === 'v-payment-freq' ? estado.freq : estado.years }) }; vm.createContext(ctxV);
 vm.runInContext(tramo(V, 'function calcPricing(){', 'function updateTotal(){') + '\nthis.calcPricing=calcPricing;', ctxV);
 const poner = (activos, prima) => { RK.forEach((k) => { ctxV.R[k] = { active: activos.includes(k), premium: activos.includes(k) ? prima : 0 }; }); };
 
 console.log('\nSeguros patrimoniales · precio con bonos y recargos');
-test('Kundenbonus por número de ramos activos: 0–2 → 0 %, 3 → 10 %, 4 → 15 %, 5 → 20 %, 6 o más → 25 %', () => {
+test('Kundenbonus por número de tipos ELEGIBLES activos (Haftpflicht, Hausrat, Glas, Wohngebäude, Unfall): 0–2 → 0 %, 3 → 10 %, 4 → 15 %, 5 → 20 %; ADVOCARD y Salud no suben el nivel', () => {
   const por = (n) => { poner(RK.slice(0, n), 100); return ctxV.calcPricing().kundenbonusPct; };
-  assert.deepStrictEqual([0, 1, 2, 3, 4, 5, 6, 7].map(por), [0, 0, 0, 10, 15, 20, 25, 25]);
+  // RK = haftpflicht, hausrat, glas, wohngebaude, rechtsschutz, gesundheit, unfall: los dos tipos no elegibles (5.º y 6.º) no cuentan
+  assert.deepStrictEqual([0, 1, 2, 3, 4, 5, 6, 7].map(por), [0, 0, 0, 10, 15, 15, 15, 20]);
 });
 test('Zahlungsbonus: anual 5 %, semestral 2 %, mensual 0 %; recargo del 10 % si el contrato dura menos de 5 años', () => {
   poner(RK.slice(0, 3), 100); estado.freq = 'anual'; estado.years = '5'; assert.strictEqual(ctxV.calcPricing().paymentBonusPct, 5);
@@ -139,9 +140,11 @@ test('sin ramos activos el total es 0, el total nunca es negativo y las primas n
   ctxV.R.hausrat = { active: false, premium: 999 }; ctxV.R.glas = { active: true, premium: 50 }; assert.strictEqual(ctxV.calcPricing().subtotal, 50);
   RK.forEach((k) => { ctxV.R[k] = { active: true, premium: 100 }; }); assert(ctxV.calcPricing().total >= 0);
 });
-test('hallazgo a verificar con el tarifario oficial: los bonos se SUMAN entre sí (Kundenbonus + Zahlungsbonus), no se aplican en cadena; documentado para que un cambio sea consciente', () => {
+test('hallazgo a verificar con el tarifario oficial: los bonos se SUMAN entre sí (Kundenbonus sobre la base elegible + Zahlungsbonus sobre el subtotal), no se aplican en cadena; documentado para que un cambio sea consciente', () => {
   poner(RK.slice(0, 6), 100); estado.freq = 'anual'; estado.years = '5'; const p = ctxV.calcPricing();
-  near(p.total, 600 * (1 - 0.30), 1e-9, 'aditivo: 25 % + 5 % = 30 %'); assert(Math.abs(p.total - 600 * 0.75 * 0.95) > 1, 'la versión en cadena daría otra cifra (427,5 €)');
+  // 6 ramos de 100 € con 4 elegibles (400 €): Kundenbonus 15 % × 400 = 60; Zahlungsbonus 5 % × 600 = 30 ⇒ 510 €
+  assert.strictEqual(p.nElegibles, 4); assert.strictEqual(p.baseBonus, 400); near(p.kundenbonusEur, 60, 1e-9); near(p.total, 600 - 60 - 30, 1e-9, 'aditivo: 60 + 30 de descuento');
+  assert(Math.abs(p.total - (600 - 60) * 0.95) > 1, 'la versión en cadena daría otra cifra (513 €)');
 });
 
 console.log('\n' + passed + ' correctas, ' + failed + ' fallidas'); process.exit(failed ? 1 : 0);
