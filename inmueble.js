@@ -960,7 +960,7 @@ function inmuebleResultadoSimpleHTML(inm){
     var hoy=(P.puente>0), mes=P.ahorroMes+(hoy?P.puente/r.mesesAhorro:0);
     cifras='<div class="inm-claves">'+
       '<div><span>Primer día</span><b>'+eur((r.aportacionInicial||0)+P.comisionEur)+'</b><small>aportación + costes de apertura'+((!resto&&inm.capitalPropio>(r.aportacionInicial||0)+P.comisionEur)?' · le sobran '+eur(inm.capitalPropio-(r.aportacionInicial||0)-P.comisionEur):'')+'</small></div>'+
-      '<div><span>Hasta el crédito</span><b>'+inmuebleAnios(r.mesesAhorro)+'</b><small>'+eur(mes)+' al mes</small></div>'+
+      '<div><span>Espera hasta el crédito</span><b>'+inmuebleAnios(r.mesesAhorro)+'</b><small>'+eur(mes)+' al mes'+(hoy?' · '+(P.ahorroMes>0?eur(P.puente/r.mesesAhorro)+' de intereses + '+eur(P.ahorroMes)+' de ahorro':'solo intereses, no es ahorro'):'')+(r.mesesAhorro<=BAUSPAR_MIN_MESES?' · es el plazo mínimo antes de que el contrato se asigne (pendiente de confirmar con Badenia)':'')+'</small></div>'+
       '<div><span>Después</span><b>'+eur(r.cuotaPrestamo||0)+'/mes</b><small>durante '+inmuebleAnios(r.mesesPrestamo||0)+'</small></div></div>';
   }
   var difC=r?Math.max(0,(r.cuotaAhorro||0)-(P.ahorroMes||0)):0;
