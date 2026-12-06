@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>AORAES · Mi plan de dos cuentas</title>
+<link rel="preload" href="fonts/Fraunces-opsz-wght-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Manrope-wght-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<meta name="theme-color" content="#14213d">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#14213d;--midnight:#0e1830;--gold:#c9a961;--gold-deep:#a8842f;--gold-text:#7d611a;--gold-soft:#e3d4ab;--cream:#f3efe6;--ink:#14213d;--slate:#666771;--line:#e8e3d6;--clay:#b0473a;--sage:#4f7358;--sage-soft:#eaf2ec;
+  --serif:'Fraunces',Georgia,serif;--sans:'Manrope',system-ui,-apple-system,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+body{font-family:var(--sans);background:var(--cream);color:var(--ink);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.nav{background:var(--midnight);border-bottom:1px solid rgba(196,160,90,.22);display:flex;align-items:center;gap:1rem;padding:.85rem 1.6rem}
+.nav b{font-family:var(--serif);font-size:1.25rem;color:var(--gold);letter-spacing:.14em}
+.nav span.tag{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+@media(max-width:560px){.nav{padding:.7rem 1rem}.nav span.tag{display:none}}
+.nav .lang-switch{margin-left:auto;flex-shrink:0;display:inline-flex;align-items:center;border:1px solid rgba(201,169,97,.45);border-radius:9px;overflow:hidden}
+.nav .lang-switch button{border:none;background:transparent;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.5px;color:rgba(255,255,255,.85);padding:6px 11px;cursor:pointer}
+.nav .lang-switch button.active{background:var(--gold);color:#14213d}
+main{max-width:1120px;margin:0 auto;padding:1.6rem 1.2rem 3rem}
+h1{font-family:var(--serif);font-size:1.7rem;font-weight:600;line-height:1.25;margin-bottom:.4rem}
+.lede{color:var(--slate);max-width:70ch;margin-bottom:1.3rem}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:1.4rem;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.sticky{position:sticky;top:1rem}
+@media(max-width:860px){.sticky{position:static}}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1.2rem 1.3rem;margin-bottom:1rem}
+.card h2{font-family:var(--serif);font-size:1.05rem;font-weight:600;margin-bottom:.7rem}
+.f{display:block;margin-bottom:.8rem}
+.f span{display:block;font-size:.82rem;font-weight:700;color:var(--navy)}
+.f small{display:block;font-size:.74rem;color:var(--slate);margin-bottom:.2rem}
+.f em{font-style:normal;font-size:.72rem;color:var(--gold-text);font-weight:600;margin-left:.3rem}
+.f input,.f select{width:100%;font:inherit;padding:.5rem .65rem;border:1px solid var(--line);border-radius:9px;background:#fff}
+.f input[type=text]{text-align:right}
+.f input:focus,.f select:focus{outline:2px solid var(--gold-deep);outline-offset:1px}
+.chk{display:flex;gap:.55rem;align-items:flex-start;font-size:.82rem;margin:.2rem 0 .7rem;color:var(--ink)}
+.chk input{margin-top:.25rem}
+.chk[hidden]{display:none}
+.fact{display:grid;grid-template-columns:1.3fr 1fr 1fr .9fr auto;gap:.4rem;align-items:end;margin-bottom:.5rem}
+.fact label{font-size:.7rem;font-weight:700;color:var(--navy);display:block}
+.fact input{width:100%;font:inherit;padding:.45rem .55rem;border:1px solid var(--line);border-radius:9px}
+.fact input.num{text-align:right}
+@media(max-width:560px){.fact{grid-template-columns:1fr 1fr}.fact .del{grid-column:1/-1}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 .9rem}
+@media(max-width:560px){.g2{grid-template-columns:1fr}}
+.btn{font:inherit;font-size:.8rem;font-weight:600;padding:.45rem .85rem;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.res-lbl{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-text);font-weight:700}
+.res-big{font-family:var(--serif);font-size:2.3rem;line-height:1.1;color:var(--navy);margin:.2rem 0 .5rem}
+.res-big small{font-size:1rem;color:var(--gold-text)}
+.badge{display:inline-block;font-size:.75rem;font-weight:700;padding:.2rem .7rem;border-radius:999px;border:1px solid var(--line);margin:.1rem 0 .6rem}
+.b-ok{background:var(--sage-soft);border-color:#c5d9cb;color:#2f6b45}
+.b-def{background:#fbeeea;border-color:#e7c3ba;color:#7a2f25}
+.b-pend{background:#fff6dc;border-color:var(--gold-soft);color:#6b5413}
+.msg{font-size:.86rem;margin:.1rem 0 .8rem}
+.prov{background:#fff6dc;border:1px solid var(--gold-soft);border-radius:10px;padding:.55rem .8rem;font-size:.82rem;margin:.6rem 0}
+.prov.err{background:#fbeeea;border-color:#e7c3ba}
+.dg{display:flex;align-items:stretch;gap:.5rem;margin:.6rem 0 1rem}
+.dg-box{flex:1;border:1px solid var(--line);border-radius:12px;padding:.6rem .7rem;background:var(--cream);font-size:.78rem;color:var(--slate)}
+.dg-box b{display:block;font-family:var(--serif);font-size:1rem;color:var(--navy)}
+.dg-box.bb{background:var(--sage-soft);border-color:#c5d9cb}
+.dg-arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.74rem;font-weight:700;color:var(--gold-text);min-width:92px;text-align:center}
+.dg-arrow i{font-style:normal;font-size:1.3rem;line-height:1}
+.t{width:100%;border-collapse:collapse;font-size:.82rem}
+.t th{text-align:left;color:var(--slate);font-weight:600;padding:.35rem .4rem;border-bottom:1px solid var(--line);font-size:.74rem}
+.t td{padding:.4rem .4rem;border-bottom:1px solid var(--line);vertical-align:top}
+.t td.n{font-family:var(--mono);text-align:right;white-space:nowrap;font-weight:600}
+.t td.c{font-family:var(--mono);color:var(--slate)}
+.t td.a{text-align:center;font-weight:700;color:var(--gold-text)}
+.t tr.fin td{background:rgba(196,160,90,.1);font-weight:700}
+.t tr.neg td.n{color:var(--clay)}
+.cal{font-size:.82rem;margin:.2rem 0 .3rem}
+.cal div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:.2rem 0}
+details.det{margin-top:.9rem;border:1px dashed var(--line);border-radius:12px;padding:.1rem .9rem .6rem}
+details.det>summary{cursor:pointer;padding:.6rem 0;color:var(--gold-deep);font-weight:600;font-size:.84rem}
+.wrap{overflow-x:auto}
+.aviso{font-size:.76rem;color:var(--slate);line-height:1.5;border-top:1px dashed var(--line);padding-top:.7rem;margin-top:.9rem}
+.aviso p{margin-bottom:.35rem}
+/* Fase A · UX-06: anillo de foco visible para teclado (doble anillo: se ve sobre fondos claros y oscuros) */
+:focus-visible{outline:2px solid #14213d!important;outline-offset:2px;box-shadow:0 0 0 4px #c9a961!important}
+</style>
+</head>
+<body>
+<div class="nav"><b>AORAES</b><span class="tag" id="nav-tag"></span>
+  <div class="lang-switch"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></div>
+</div>
+<main>
+  <h1 id="h1"></h1>
+  <p class="lede" id="lede"></p>
+  <div class="layout">
+    <div id="form"></div>
+    <div class="sticky"><div class="card" id="res" aria-live="polite"></div></div>
+  </div>
+</main>
+<script src="./dos-cuentas.js?v=fab7981e"></script>
+<script>
+(function(){
+  /*T-INI*/
+  var T={
+    es:{
+      navTag:"Mi plan de dos cuentas", h1:"Organizar mis dos cuentas", opt:"opcional",
+      lede:"La cuenta A (organización y patrimonio) recibe los ingresos y atiende los compromisos y las aportaciones previstas. La cuenta B (consumo) recibe cada mes un presupuesto fijo para el día a día. Esta herramienta prepara el reparto: no abre cuentas ni mueve dinero.",
+      s1:"1 · Ingresos", s2:"2 · Compromisos fijos al mes", s3:"3 · Provisiones para facturas futuras", s4:"4 · Día a día (cuenta B)", s5:"5 · Ahorro y objetivos al mes",
+      ingreso:"Ingreso neto de referencia al mes", ingresoH:"Lo que llega a la cuenta A cada mes, ya con impuestos y cotizaciones descontados.",
+      autonomo:"El ingreso es de un autónomo o de un negocio propio", neto:"Confirmo que el importe ya es neto: impuestos, IVA, costes de la actividad y cotizaciones están descontados",
+      fijos:"Gastos fijos", fijosH:"Alquiler, suministros, seguros mensuales… sin deudas, comisiones ni consumo.",
+      deuda:"Cuotas de deuda", deudaH:"Suma de las cuotas mínimas. Escribe 0 si no hay deudas.",
+      comisiones:"Comisiones bancarias", comisionesH:"Costes de cuentas y tarjetas.",
+      provH:"Una factura anual de 600 € son 50 € al mes de media, pero si quedan pocas aportaciones hasta el vencimiento hace falta más. Indica cuánto has reservado ya y cuántas aportaciones mensuales quedan.",
+      fNombre:"Factura", fImporte:"Importe", fReservado:"Ya reservado", fRestantes:"Aportaciones hasta vencer", fAdd:"+ Añadir factura", fDel:"Quitar", fSin:"Factura {0}",
+      otrasProvisiones:"Otras provisiones al mes", otrasProvisionesH:"Aportación mensual a gastos futuros que no hayas puesto arriba.",
+      consumoNecesario:"Consumo necesario", consumoNecesarioH:"Comida, transporte, ropa… lo que no se puede evitar.",
+      consumoDiscrecional:"Consumo deseado", consumoDiscrecionalH:"Ocio, restaurantes, caprichos acordados.",
+      transferencias:"Transferencias a la cuenta B este mes", transferenciasH:"Una al mes, o varias (por ejemplo semanales). Con cinco fechas, el importe se reparte en cinco.",
+      emergencia:"Reserva de emergencia", emergenciaH:"Aportación mensual a la reserva.",
+      ahorroExistente:"Ahorro que ya aportas", ahorroExistenteH:"Aportaciones existentes a objetivos o planes.",
+      ahorroNuevo:"Ahorro nuevo propuesto", ahorroNuevoH:"Lo que se propone añadir.",
+      amortizacion:"Amortización extra de deuda", amortizacionH:"Pago adicional acordado, si es posible.",
+      colchon:"Aumento del colchón operativo", colchonH:"Lo que se suma cada mes al saldo mínimo de la cuenta A.",
+      resLbl:"Transferir a la cuenta de consumo", perMonth:"al mes",
+      bPend:"Datos incompletos", bDef:"Déficit", bOk:"Sin déficit, fechas por comprobar", bInm:"Necesidad inmediata, fechas por comprobar",
+      mOk:"El reparto mensual cuadra: todo el ingreso tiene destino.", mSobra:"Sin déficit. Quedan {0} al mes sin asignar: pueden ir a ahorro nuevo, a la reserva o quedarse como margen.", mDef:"El plan supera tus ingresos de referencia en {0} al mes.",
+      pProv:"Resultado provisional. Faltan datos: {0}. Un campo vacío no se cuenta como cero: escribe 0 si el importe es cero.",
+      pInv:"Importe no válido: {0}. Escribe solo números, por ejemplo 1.500 o 1500,50.",
+      pAut:"Falta confirmar que el ingreso de autónomo ya es neto (impuestos, IVA, costes y cotizaciones descontados). Este resultado todavía no puede cerrarse.",
+      pInm:"Necesidad inmediata: faltan {0} para facturas que vencen sin aportaciones restantes ({1}). No se pueden financiar con aportaciones mensuales.",
+      facturasCampo:"las facturas futuras",
+      dgA:"Cuenta A", dgAs:"Organización y patrimonio", dgB:"Cuenta B", dgBs:"Consumo",
+      tRep:"Reparto del mes", hConcepto:"Concepto", hCuenta:"Cuenta", hImporte:"Importe", hCalculo:"Cálculo", hResultado:"Resultado",
+      rIngreso:"Ingreso de referencia", rFijos:"Gastos fijos", rDeuda:"Cuotas de deuda", rCom:"Comisiones", rProv:"Provisiones de facturas futuras", rCons:"Consumo (transferencia a la cuenta B)",
+      rEmerg:"Reserva de emergencia", rSx:"Ahorro existente", rSn:"Ahorro nuevo propuesto", rX:"Amortización extra de deuda", rP:"Colchón operativo",
+      rSin:"Saldo sin asignar", rDef:"Déficit (sobreasignación)",
+      tAh:"Ahorro: existente y nuevo", cEx:"Aportación existente: {0}.", cNu:"Nueva aportación propuesta: {0}.", cCap:"Capacidad para asignaciones nuevas: {0}.",
+      cNeg:"La capacidad es negativa: el plan actual ya es insuficiente. Nueva aportación disponible: 0 €.", cInmNota:"Antes de asignar ahorro nuevo hay que cubrir la necesidad inmediata de {0}: la capacidad de arriba no la descuenta.",
+      tCal:"Transferencias a la cuenta B", calN:"Transferencia {0}", calNota:"Reparto de este mes en {0} fechas. En otros meses puede haber otro número de fechas.",
+      tCom:"Ver cómo se ha calculado", cC:"Consumo (cuenta B)", cProv:"Provisión: {0}", cInm:"necesidad inmediata", cR:"Provisiones al mes", cMar:"Margen después de la vida cotidiana", cAsig:"Total asignado", cSin:"Saldo sin asignar", cCapN:"Capacidad para asignaciones nuevas",
+      s6:"6 · Ingreso extraordinario (una sola vez)", eLede:"Un bonus o una devolución de impuestos llegan una vez y no son ingreso mensual. Si lo hay, escribe el importe neto y reparte esa cantidad a mano entre los destinos: tiene que sumar exactamente el importe. No cambia el ingreso de referencia ni la transferencia mensual.", eImporte:"Importe neto disponible", eImporteH:"Lo que llega de verdad, con impuestos y cotizaciones ya descontados.", eProvisiones:"Provisiones insuficientes o déficit", eProvisionesH:"Facturas futuras todavía sin cubrir o déficit del mes.", eEmergencia:"Reserva de emergencia", eEmergenciaH:"Lo que se añade a la reserva.", eDeuda:"Deuda", eDeudaH:"Pago adicional de deuda, si es posible.", eObjetivos:"Objetivos de ahorro", eObjetivosH:"Aportación puntual a un objetivo.", eConsumo:"Consumo (cuenta B)", eConsumoH:"La parte que pasa una vez a la cuenta B.", eBOk:"El reparto suma exactamente", eBFalta:"Falta por asignar", eBPasa:"Asignado de más", eMOk:"El reparto suma exactamente {0}.", eMFalta:"Faltan {0} por asignar: el reparto debe sumar exactamente el importe recibido.", eMPasa:"Has asignado {0} más de lo que se recibe: ajusta alguna partida.", eFalta:"Escribe el importe neto disponible para poder repartirlo. Un campo vacío no se cuenta como cero.", eInv:"Importe no válido: {0}. Escribe solo números, por ejemplo 1.000 o 1000,50.", eHDestino:"Destino", eTotal:"Total repartido", eSin:"Sin asignar", eSobra:"Asignado de más", eNota:"Se reparte una sola vez: no se suma al ingreso de referencia y no cambia la transferencia mensual a la cuenta B.", eNotaC:"Transferencia mensual actual a la cuenta B: {0}.",
+      nModelo:"Reglas de planificación propuestas por AORAES: no son una tarifa bancaria, una garantía de ahorro ni una recomendación de producto. La utilidad depende de que el presupuesto sea completo y realista.",
+      nFechas:"Esta versión comprueba el reparto del mes, no las fechas de cobro y pago. Antes de fijar la transferencia hay que comprobar que haya saldo cuando llegan los pagos."
+    },
+    de:{
+      navTag:"Mein Zwei-Konten-Plan", h1:"Meine zwei Konten organisieren", opt:"optional",
+      lede:"Konto A (Organisation und Vermögensaufbau) erhält die Einnahmen und bedient Verpflichtungen und geplante Sparbeiträge. Konto B (Konsum) erhält jeden Monat ein festes Budget für den Alltag. Dieses Werkzeug bereitet die Aufteilung vor: Es eröffnet keine Konten und bewegt kein Geld.",
+      s1:"1 · Einnahmen", s2:"2 · Feste Verpflichtungen pro Monat", s3:"3 · Rücklagen für künftige Rechnungen", s4:"4 · Alltag (Konto B)", s5:"5 · Sparen und Ziele pro Monat",
+      ingreso:"Monatliches Nettoeinkommen (Referenz)", ingresoH:"Was jeden Monat auf Konto A eingeht, nach Steuern und Sozialabgaben.",
+      autonomo:"Das Einkommen stammt aus Selbstständigkeit oder einem eigenen Betrieb", neto:"Ich bestätige, dass der Betrag bereits netto ist: Steuern, Umsatzsteuer, Betriebskosten und Beiträge sind abgezogen",
+      fijos:"Fixkosten", fijosH:"Miete, Nebenkosten, monatliche Versicherungen … ohne Schulden, Gebühren und Konsum.",
+      deuda:"Schuldenraten", deudaH:"Summe der Mindestraten. Schreiben Sie 0, wenn es keine Schulden gibt.",
+      comisiones:"Bankgebühren", comisionesH:"Kosten für Konten und Karten.",
+      provH:"Eine Jahresrechnung von 600 € sind im Schnitt 50 € pro Monat; bleiben bis zur Fälligkeit nur wenige Beiträge, braucht es mehr. Geben Sie an, wie viel schon zurückgelegt ist und wie viele Monatsbeiträge noch bleiben.",
+      fNombre:"Rechnung", fImporte:"Betrag", fReservado:"Bereits zurückgelegt", fRestantes:"Beiträge bis zur Fälligkeit", fAdd:"+ Rechnung hinzufügen", fDel:"Entfernen", fSin:"Rechnung {0}",
+      otrasProvisiones:"Weitere Rücklagen pro Monat", otrasProvisionesH:"Monatlicher Beitrag zu künftigen Ausgaben, die oben nicht stehen.",
+      consumoNecesario:"Notwendiger Konsum", consumoNecesarioH:"Essen, Verkehr, Kleidung … was sich nicht vermeiden lässt.",
+      consumoDiscrecional:"Gewünschter Konsum", consumoDiscrecionalH:"Freizeit, Restaurants, vereinbarte Extras.",
+      transferencias:"Überweisungen auf Konto B in diesem Monat", transferenciasH:"Eine pro Monat oder mehrere (z. B. wöchentlich). Bei fünf Terminen wird der Betrag auf fünf verteilt.",
+      emergencia:"Notfallreserve", emergenciaH:"Monatlicher Beitrag zur Reserve.",
+      ahorroExistente:"Bereits laufendes Sparen", ahorroExistenteH:"Bestehende Beiträge zu Zielen oder Plänen.",
+      ahorroNuevo:"Vorgeschlagenes neues Sparen", ahorroNuevoH:"Was zusätzlich vorgeschlagen wird.",
+      amortizacion:"Sondertilgung", amortizacionH:"Vereinbarte Zusatzzahlung, falls möglich.",
+      colchon:"Aufbau des Betriebspuffers", colchonH:"Was jeden Monat zum Mindestsaldo von Konto A hinzukommt.",
+      resLbl:"Auf das Konsumkonto überweisen", perMonth:"pro Monat",
+      bPend:"Angaben unvollständig", bDef:"Defizit", bOk:"Kein Defizit, Termine noch zu prüfen", bInm:"Sofortiger Bedarf, Termine noch zu prüfen",
+      mOk:"Die monatliche Aufteilung geht auf: Das gesamte Einkommen hat ein Ziel.", mSobra:"Kein Defizit. {0} pro Monat bleiben nicht zugewiesen: Sie können in neues Sparen, in die Reserve oder als Spielraum fließen.", mDef:"Der Plan übersteigt Ihr Referenzeinkommen um {0} pro Monat.",
+      pProv:"Vorläufiges Ergebnis. Es fehlen Angaben: {0}. Ein leeres Feld zählt nicht als null: Schreiben Sie 0, wenn der Betrag null ist.",
+      pInv:"Ungültiger Betrag: {0}. Schreiben Sie nur Zahlen, z. B. 1.500 oder 1500,50.",
+      pAut:"Es fehlt die Bestätigung, dass das Einkommen aus Selbstständigkeit bereits netto ist (Steuern, Umsatzsteuer, Kosten und Beiträge abgezogen). Dieses Ergebnis kann noch nicht abgeschlossen werden.",
+      pInm:"Sofortiger Bedarf: Es fehlen {0} für Rechnungen, die ohne verbleibende Beiträge fällig werden ({1}). Sie lassen sich nicht über Monatsbeiträge finanzieren.",
+      facturasCampo:"die künftigen Rechnungen",
+      dgA:"Konto A", dgAs:"Organisation und Vermögensaufbau", dgB:"Konto B", dgBs:"Konsum",
+      tRep:"Aufteilung des Monats", hConcepto:"Posten", hCuenta:"Konto", hImporte:"Betrag", hCalculo:"Rechnung", hResultado:"Ergebnis",
+      rIngreso:"Referenzeinkommen", rFijos:"Fixkosten", rDeuda:"Schuldenraten", rCom:"Gebühren", rProv:"Rücklagen für künftige Rechnungen", rCons:"Konsum (Überweisung auf Konto B)",
+      rEmerg:"Notfallreserve", rSx:"Bestehendes Sparen", rSn:"Vorgeschlagenes neues Sparen", rX:"Sondertilgung", rP:"Betriebspuffer",
+      rSin:"Nicht zugewiesener Betrag", rDef:"Defizit (Überzuweisung)",
+      tAh:"Sparen: bestehend und neu", cEx:"Bestehender Beitrag: {0}.", cNu:"Vorgeschlagener neuer Beitrag: {0}.", cCap:"Spielraum für neue Zuweisungen: {0}.",
+      cNeg:"Der Spielraum ist negativ: Der aktuelle Plan reicht bereits nicht aus. Verfügbarer neuer Beitrag: 0 €.", cInmNota:"Bevor neues Sparen zugewiesen wird, muss der sofortige Bedarf von {0} gedeckt werden: Der Spielraum oben berücksichtigt ihn nicht.",
+      tCal:"Überweisungen auf Konto B", calN:"Überweisung {0}", calNota:"Aufteilung dieses Monats auf {0} Termine. In anderen Monaten kann die Zahl der Termine anders sein.",
+      tCom:"So wurde gerechnet", cC:"Konsum (Konto B)", cProv:"Rücklage: {0}", cInm:"sofortiger Bedarf", cR:"Rücklagen pro Monat", cMar:"Spielraum nach dem Alltag", cAsig:"Insgesamt zugewiesen", cSin:"Nicht zugewiesener Betrag", cCapN:"Spielraum für neue Zuweisungen",
+      s6:"6 · Außerordentliche Einnahme (einmalig)", eLede:"Ein Bonus oder eine Steuererstattung kommt einmal und ist kein monatliches Einkommen. Falls vorhanden, tragen Sie den Nettobetrag ein und verteilen ihn von Hand auf die Ziele: Die Summe muss genau dem Betrag entsprechen. Das Referenzeinkommen und die monatliche Überweisung ändern sich nicht.", eImporte:"Verfügbarer Nettobetrag", eImporteH:"Was tatsächlich ankommt, nach Steuern und Sozialabgaben.", eProvisiones:"Fehlende Rücklagen oder Defizit", eProvisionesH:"Künftige Rechnungen, die noch nicht gedeckt sind, oder Defizit des Monats.", eEmergencia:"Notfallreserve", eEmergenciaH:"Was der Reserve hinzugefügt wird.", eDeuda:"Schulden", eDeudaH:"Zusätzliche Schuldentilgung, falls möglich.", eObjetivos:"Sparziele", eObjetivosH:"Einmalige Einzahlung auf ein Ziel.", eConsumo:"Konsum (Konto B)", eConsumoH:"Der Teil, der einmalig auf Konto B geht.", eBOk:"Aufteilung ergibt genau den Betrag", eBFalta:"Noch zuzuweisen", eBPasa:"Zu viel zugewiesen", eMOk:"Die Aufteilung ergibt genau {0}.", eMFalta:"Es fehlen {0} zur Zuweisung: Die Aufteilung muss genau den erhaltenen Betrag ergeben.", eMPasa:"Sie haben {0} mehr zugewiesen, als eingeht: Passen Sie einen Posten an.", eFalta:"Geben Sie den verfügbaren Nettobetrag ein, um ihn aufteilen zu können. Ein leeres Feld zählt nicht als null.", eInv:"Ungültiger Betrag: {0}. Schreiben Sie nur Zahlen, z. B. 1.000 oder 1000,50.", eHDestino:"Ziel", eTotal:"Insgesamt verteilt", eSin:"Nicht zugewiesen", eSobra:"Zu viel zugewiesen", eNota:"Wird nur einmal verteilt: Es wird nicht zum Referenzeinkommen addiert und ändert die monatliche Überweisung auf Konto B nicht.", eNotaC:"Aktuelle monatliche Überweisung auf Konto B: {0}.",
+      nModelo:"Von AORAES vorgeschlagene Planungsregeln: kein Banktarif, keine Sparzusage und keine Produktempfehlung. Der Nutzen hängt davon ab, dass das Budget vollständig und realistisch ist.",
+      nFechas:"Diese Version prüft die Aufteilung des Monats, nicht die Zahlungs- und Eingangstermine. Bevor die Überweisung festgelegt wird, muss geprüft werden, ob beim Eintreffen der Zahlungen Guthaben vorhanden ist."
+    },
+    en:{
+      navTag:"My two-account plan", h1:"Organise my two accounts", opt:"optional",
+      lede:"Account A (organisation and wealth building) receives the income and handles commitments and planned contributions. Account B (spending) receives a fixed budget each month for everyday life. This tool prepares the split: it does not open accounts or move money.",
+      s1:"1 · Income", s2:"2 · Fixed commitments per month", s3:"3 · Provisions for future bills", s4:"4 · Everyday life (account B)", s5:"5 · Saving and goals per month",
+      ingreso:"Net reference income per month", ingresoH:"What reaches account A each month, after taxes and contributions.",
+      autonomo:"The income comes from self-employment or an own business", neto:"I confirm the amount is already net: taxes, VAT, business costs and contributions are deducted",
+      fijos:"Fixed expenses", fijosH:"Rent, utilities, monthly insurance… excluding debts, fees and spending.",
+      deuda:"Debt payments", deudaH:"Sum of minimum payments. Enter 0 if there are no debts.",
+      comisiones:"Bank fees", comisionesH:"Account and card costs.",
+      provH:"An annual bill of 600 € averages 50 € a month, but if few contributions remain before it is due you need more. Enter how much is already set aside and how many monthly contributions remain.",
+      fNombre:"Bill", fImporte:"Amount", fReservado:"Already set aside", fRestantes:"Contributions until due", fAdd:"+ Add bill", fDel:"Remove", fSin:"Bill {0}",
+      otrasProvisiones:"Other provisions per month", otrasProvisionesH:"Monthly contribution to future expenses not listed above.",
+      consumoNecesario:"Necessary spending", consumoNecesarioH:"Food, transport, clothing… what cannot be avoided.",
+      consumoDiscrecional:"Desired spending", consumoDiscrecionalH:"Leisure, restaurants, agreed extras.",
+      transferencias:"Transfers to account B this month", transferenciasH:"One a month, or several (for example weekly). With five dates the amount is split in five.",
+      emergencia:"Emergency reserve", emergenciaH:"Monthly contribution to the reserve.",
+      ahorroExistente:"Saving you already make", ahorroExistenteH:"Existing contributions to goals or plans.",
+      ahorroNuevo:"Proposed new saving", ahorroNuevoH:"What is proposed on top.",
+      amortizacion:"Extra debt repayment", amortizacionH:"Agreed additional payment, if possible.",
+      colchon:"Increase of the operating buffer", colchonH:"What is added each month to account A's minimum balance.",
+      resLbl:"Transfer to the spending account", perMonth:"per month",
+      bPend:"Incomplete data", bDef:"Deficit", bOk:"No deficit, dates still to check", bInm:"Immediate need, dates still to check",
+      mOk:"The monthly split balances: all the income has a destination.", mSobra:"No deficit. {0} per month is left unallocated: it can go to new saving, to the reserve or stay as margin.", mDef:"The plan exceeds your reference income by {0} per month.",
+      pProv:"Provisional result. Missing data: {0}. An empty field is not counted as zero: enter 0 if the amount is zero.",
+      pInv:"Invalid amount: {0}. Enter numbers only, for example 1,500 or 1500.50.",
+      pAut:"It still needs to be confirmed that the self-employment income is already net (taxes, VAT, costs and contributions deducted). This result cannot be closed yet.",
+      pInm:"Immediate need: {0} is missing for bills that fall due with no contributions left ({1}). They cannot be funded with monthly contributions.",
+      facturasCampo:"the future bills",
+      dgA:"Account A", dgAs:"Organisation and wealth building", dgB:"Account B", dgBs:"Spending",
+      tRep:"Split of the month", hConcepto:"Item", hCuenta:"Account", hImporte:"Amount", hCalculo:"Calculation", hResultado:"Result",
+      rIngreso:"Reference income", rFijos:"Fixed expenses", rDeuda:"Debt payments", rCom:"Fees", rProv:"Provisions for future bills", rCons:"Spending (transfer to account B)",
+      rEmerg:"Emergency reserve", rSx:"Existing saving", rSn:"Proposed new saving", rX:"Extra debt repayment", rP:"Operating buffer",
+      rSin:"Unallocated balance", rDef:"Deficit (over-allocation)",
+      tAh:"Saving: existing and new", cEx:"Existing contribution: {0}.", cNu:"Proposed new contribution: {0}.", cCap:"Capacity for new allocations: {0}.",
+      cNeg:"Capacity is negative: the current plan is already insufficient. New contribution available: 0 €.", cInmNota:"Before allocating new saving, the immediate need of {0} must be covered: the capacity above does not subtract it.",
+      tCal:"Transfers to account B", calN:"Transfer {0}", calNota:"This month's split across {0} dates. Other months may have a different number of dates.",
+      tCom:"See how it was calculated", cC:"Spending (account B)", cProv:"Provision: {0}", cInm:"immediate need", cR:"Provisions per month", cMar:"Margin after everyday life", cAsig:"Total allocated", cSin:"Unallocated balance", cCapN:"Capacity for new allocations",
+      s6:"6 · Extraordinary income (one-off)", eLede:"A bonus or a tax refund arrives once and is not monthly income. If there is one, enter the net amount and split it by hand across the destinations: it must add up exactly to the amount. It does not change the reference income or the monthly transfer.", eImporte:"Net amount available", eImporteH:"What actually arrives, after taxes and contributions.", eProvisiones:"Missing provisions or deficit", eProvisionesH:"Future bills not yet covered, or the month's deficit.", eEmergencia:"Emergency reserve", eEmergenciaH:"What is added to the reserve.", eDeuda:"Debt", eDeudaH:"Additional debt repayment, if possible.", eObjetivos:"Saving goals", eObjetivosH:"One-off contribution to a goal.", eConsumo:"Spending (account B)", eConsumoH:"The part that goes once to account B.", eBOk:"Split adds up exactly", eBFalta:"Still to allocate", eBPasa:"Over-allocated", eMOk:"The split adds up to exactly {0}.", eMFalta:"{0} is still to allocate: the split must add up exactly to the amount received.", eMPasa:"You have allocated {0} more than is received: adjust one of the items.", eFalta:"Enter the net amount available so it can be split. An empty field is not counted as zero.", eInv:"Invalid amount: {0}. Enter numbers only, for example 1,000 or 1000.50.", eHDestino:"Destination", eTotal:"Total split", eSin:"Unallocated", eSobra:"Over-allocated", eNota:"Split once only: it is not added to the reference income and does not change the monthly transfer to account B.", eNotaC:"Current monthly transfer to account B: {0}.",
+      nModelo:"Planning rules proposed by AORAES: not a bank tariff, a savings guarantee or a product recommendation. Usefulness depends on the budget being complete and realistic.",
+      nFechas:"This version checks the monthly split, not the dates of income and payments. Before fixing the transfer, check that there is money when payments arrive."
+    }
+  };
+  /*T-FIN*/
+  var $=function(id){return document.getElementById(id);};
+  var esc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+  var LANG=(function(){try{var l=localStorage.getItem('aoraes_lang'); return (l==='de'||l==='en')?l:'es';}catch(e){return 'es';}})();
+  var t=function(k){ var s=(T[LANG][k]!=null?T[LANG][k]:T.es[k]); if(s==null) return k; for(var i=1;i<arguments.length;i++) s=s.split('{'+(i-1)+'}').join(arguments[i]); return s; };
+  var fmt=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
+  var eur=function(c){ return fmt.format(c/100); };
+  var num=function(c){ return new Intl.NumberFormat('de-DE',{minimumFractionDigits:0,maximumFractionDigits:2}).format(c/100); };
+
+  // El estado ES la entrada del motor: mismos nombres de campo.
+  var V={ingreso:'',autonomo:false,netoConfirmado:false,fijos:'',deuda:'',comisiones:'',otrasProvisiones:'',facturas:[{nombre:'',importe:'',reservado:'',restantes:''}],
+    consumoNecesario:'',consumoDiscrecional:'',transferencias:'1',emergencia:'',ahorroExistente:'',ahorroNuevo:'',amortizacion:'',colchon:''};
+  // Ingreso extraordinario (T09): estado aparte; dcCalcular(V) no lo recibe y no cambia con él.
+  var VX={importe:'',provisiones:'',emergencia:'',deuda:'',objetivos:'',consumo:''};
+  var EXTRA_DEST=['provisiones','emergencia','deuda','objetivos','consumo'];
+  function eKey(k){ return 'e'+k.charAt(0).toUpperCase()+k.slice(1); }
+  var OPCIONALES={comisiones:1,otrasProvisiones:1,consumoDiscrecional:1,emergencia:1,ahorroExistente:1,ahorroNuevo:1,amortizacion:1,colchon:1};
+
+  function campo(k){ return '<label class="f"><span>'+t(k)+(OPCIONALES[k]?'<em>'+t('opt')+'</em>':'')+'</span><small>'+t(k+'H')+'</small><input type="text" inputmode="decimal" data-f="'+k+'" value="'+esc(V[k])+'" autocomplete="off"></label>'; }
+  function campoE(k){ return '<label class="f"><span>'+t(eKey(k))+(k!=='importe'?'<em>'+t('opt')+'</em>':'')+'</span><small>'+t(eKey(k)+'H')+'</small><input type="text" inputmode="decimal" data-e="'+k+'" value="'+esc(VX[k])+'" autocomplete="off"></label>'; }
+  function card(titulo,html){ return '<div class="card"><h2>'+t(titulo)+'</h2>'+html+'</div>'; }
+  function facturasHTML(){
+    return V.facturas.map(function(f,i){
+      function c(k,l,cls){ return '<div><label>'+t(l)+'</label><input type="text" '+(cls?'class="num" inputmode="decimal" ':'')+'data-fi="'+i+'" data-fk="'+k+'" value="'+esc(f[k])+'" autocomplete="off"></div>'; }
+      return '<div class="fact">'+c('nombre','fNombre')+c('importe','fImporte',1)+c('reservado','fReservado',1)+c('restantes','fRestantes',1)+'<button type="button" class="btn del" data-del="'+i+'">'+t('fDel')+'</button></div>';
+    }).join('');
+  }
+  function formHTML(){
+    var ntr=''; for(var n=1;n<=5;n++) ntr+='<option value="'+n+'"'+(String(V.transferencias)===String(n)?' selected':'')+'>'+n+'</option>';
+    return card('s1',campo('ingreso')
+        +'<label class="chk"><input type="checkbox" data-f="autonomo"'+(V.autonomo?' checked':'')+'><span>'+t('autonomo')+'</span></label>'
+        +'<label class="chk" id="chk-neto"'+(V.autonomo?'':' hidden')+'><input type="checkbox" data-f="netoConfirmado"'+(V.netoConfirmado?' checked':'')+'><span>'+t('neto')+'</span></label>')
+      +card('s2',campo('fijos')+campo('deuda')+campo('comisiones'))
+      +card('s3','<p class="aviso" style="border:0;padding:0;margin:0 0 .8rem">'+t('provH')+'</p><div id="facturas">'+facturasHTML()+'</div><button type="button" class="btn" id="add" style="margin:.2rem 0 1rem">'+t('fAdd')+'</button>'+campo('otrasProvisiones'))
+      +card('s4',campo('consumoNecesario')+campo('consumoDiscrecional')+'<label class="f"><span>'+t('transferencias')+'</span><small>'+t('transferenciasH')+'</small><select data-f="transferencias">'+ntr+'</select></label>')
+      +card('s5',campo('emergencia')+campo('ahorroExistente')+campo('ahorroNuevo')+campo('amortizacion')+campo('colchon'))
+      +card('s6','<p class="aviso" style="border:0;padding:0;margin:0 0 .8rem">'+t('eLede')+'</p>'+campoE('importe')+'<div class="g2">'+EXTRA_DEST.map(campoE).join('')+'</div><div id="extra-res" aria-live="polite"></div>');
+  }
+
+  function nombreCampos(lista){ return lista.map(function(k){ return k==='facturas'?t('facturasCampo'):t(k); }).join(', '); }
+  function eurN(c){ return c==null?'—':eur(c); }
+  function fila(lbl,cuenta,cents,cls){ return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+lbl+'</td><td class="a">'+cuenta+'</td><td class="n">'+eurN(cents)+'</td></tr>'; }
+  function cDescon(r){ return r.faltan.indexOf('consumoNecesario')>=0||r.invalidos.indexOf('consumoNecesario')>=0||r.invalidos.indexOf('consumoDiscrecional')>=0; }   // sin consumo no hay transferencia
+  function resHTML(r){
+    var v=r.valores, h='', badge, msg='';
+    var falta=function(k){ return r.faltan.indexOf(k)>=0; };            // campo obligatorio sin escribir: se muestra «—», nunca 0
+    var cDesc=cDescon(r);
+    var Cm=cDesc?null:r.C, vv=function(k){ return (falta(k)||r.invalidos.indexOf(k)>=0)?null:v[k]; };
+    if(!r.completo){ badge='<span class="badge b-pend">'+t('bPend')+'</span>'; }
+    else if(r.sinAsignar<0){ badge='<span class="badge b-def">'+t('bDef')+'</span>'; msg='<div class="msg">'+t('mDef',eur(r.deficit))+'</div>'; }
+    else { badge=r.necesidadInmediata>0?'<span class="badge b-pend">'+t('bInm')+'</span>':'<span class="badge b-ok">'+t('bOk')+'</span>'; msg='<div class="msg">'+(r.sinAsignar===0?t('mOk'):t('mSobra',eur(r.sinAsignar)))+'</div>'; }
+    h+='<div class="res-lbl">'+t('resLbl')+'</div><div class="res-big">'+eurN(Cm)+' <small>'+t('perMonth')+'</small></div>'+badge+msg;
+    if(r.faltan.length) h+='<div class="prov">'+t('pProv',esc(nombreCampos(r.faltan)))+'</div>';
+    if(r.invalidos.length) h+='<div class="prov err">'+t('pInv',esc(nombreCampos(r.invalidos)))+'</div>';
+    if(r.autonomoSinNeto) h+='<div class="prov">'+t('pAut')+'</div>';
+    if(r.necesidadInmediata>0){
+      var nombres=r.facturas.filter(function(f){return f.inmediata;}).map(function(f){return esc(f.nombre||t('fSin',f.indice+1));}).join(', ');
+      h+='<div class="prov err">'+t('pInm',eur(r.necesidadInmediata),nombres)+'</div>';
+    }
+    // diagrama de las dos cuentas
+    h+='<div class="dg"><div class="dg-box"><b>'+t('dgA')+'</b>'+t('dgAs')+'</div><div class="dg-arrow"><i>→</i>'+eurN(Cm)+'</div><div class="dg-box bb"><b>'+t('dgB')+'</b>'+t('dgBs')+'</div></div>';
+    // calendario de transferencias
+    if(r.transferencias>1){
+      h+='<h2 style="font-size:.92rem;margin:.2rem 0">'+t('tCal')+'</h2><div class="cal">'+r.calendario.map(function(c,i){return '<div><span>'+t('calN',i+1)+'</span><b>'+eurN(cDesc?null:c)+'</b></div>';}).join('')+'</div><p class="aviso" style="border:0;padding:0;margin:.1rem 0 .6rem">'+t('calNota',r.transferencias)+'</p>';
+    }
+    // reparto del mes
+    h+='<h2 style="font-size:.92rem;margin:.4rem 0 .3rem">'+t('tRep')+'</h2><div class="wrap"><table class="t"><thead><tr><th>'+t('hConcepto')+'</th><th>'+t('hCuenta')+'</th><th style="text-align:right">'+t('hImporte')+'</th></tr></thead><tbody>'
+      +fila(t('rIngreso'),'A→',vv('ingreso'))+fila(t('rFijos'),'A',vv('fijos'))+fila(t('rDeuda'),'A',vv('deuda'))+fila(t('rCom'),'A',vv('comisiones'))+fila(t('rProv'),'A',(r.faltan.indexOf('facturas')>=0||r.invalidos.indexOf('facturas')>=0||r.invalidos.indexOf('otrasProvisiones')>=0)?null:r.R)
+      +fila(t('rCons'),'B',Cm)+fila(t('rEmerg'),'A',vv('emergencia'))+fila(t('rSx'),'A',vv('ahorroExistente'))+fila(t('rSn'),'A',vv('ahorroNuevo'))+fila(t('rX'),'A',vv('amortizacion'))+fila(t('rP'),'A',vv('colchon'))
+      +(!r.completo?fila(t('rSin'),'',null,'fin'):r.sinAsignar<0?fila(t('rDef'),'',r.deficit,'fin neg'):fila(t('rSin'),'',r.sinAsignar,'fin'))
+      +'</tbody></table></div>';
+    if(!r.completo){ h+='<div class="aviso"><p>'+t('nFechas')+'</p><p>'+t('nModelo')+'</p></div>'; return h; }
+    // ahorro existente y nuevo
+    h+='<h2 style="font-size:.92rem;margin:1rem 0 .3rem">'+t('tAh')+'</h2><div class="msg" style="margin:0">'+t('cEx',eur(v.ahorroExistente))+' '+t('cNu',eur(v.ahorroNuevo))+' '+t('cCap',eur(r.capacidadNueva))+(r.capacidadNueva<0?'<br>'+t('cNeg'):'')+(r.necesidadInmediata>0?'<br>'+t('cInmNota',eur(r.necesidadInmediata)):'')+'</div>';
+    // cómo se ha calculado
+    var rows='';
+    function cr(l,calc,res,fin){ rows+='<tr'+(fin?' class="fin"':'')+'><td>'+l+'</td><td class="c">'+calc+'</td><td class="n">'+res+'</td></tr>'; }
+    cr(t('cC'),num(v.consumoNecesario)+' + '+num(v.consumoDiscrecional),eur(r.C));
+    r.facturas.forEach(function(f){
+      var nom=esc(f.nombre||t('fSin',f.indice+1));
+      cr(t('cProv',nom),'max(0; '+num(f.importe)+' − '+num(f.reservado)+')'+(f.inmediata?' = '+num(f.falta):' ÷ '+f.restantes),f.inmediata?t('cInm'):eur(f.aportacion));
+    });
+    cr(t('cR'),num(v.otrasProvisiones)+(r.facturas.length?' + '+num(r.R-v.otrasProvisiones):''),eur(r.R));
+    cr(t('cMar'),[v.ingreso,v.fijos,v.deuda,v.comisiones,r.R,r.C].map(num).join(' − '),eur(r.margenVida));
+    cr(t('cAsig'),[v.fijos,v.deuda,v.comisiones,r.R,r.C,v.emergencia,r.S,v.amortizacion,v.colchon].map(num).join(' + '),eur(r.asignado));
+    cr(t('cSin'),num(v.ingreso)+' − '+num(r.asignado),eur(r.sinAsignar),1);
+    cr(t('cCapN'),num(r.margenVida)+' − '+num(v.ahorroExistente),eur(r.capacidadNueva),1);
+    h+='<details class="det"><summary>'+t('tCom')+'</summary><div class="wrap"><table class="t"><thead><tr><th>'+t('hConcepto')+'</th><th>'+t('hCalculo')+'</th><th style="text-align:right">'+t('hResultado')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+    h+='<div class="aviso"><p>'+t('nFechas')+'</p><p>'+t('nModelo')+'</p></div>';
+    return h;
+  }
+  function pintarExtra(){
+    var box=$('extra-res'); if(!box) return;
+    var r=dcExtraordinario(VX), h='';
+    if(r.estado==='empty'){ box.innerHTML=''; return; }
+    var nom=function(l){ return l.map(function(k){ return t(eKey(k)); }).join(', '); };
+    if(r.faltan.length) h+='<div class="prov">'+t('eFalta')+'</div>';
+    if(r.invalidos.length) h+='<div class="prov err">'+t('eInv',esc(nom(r.invalidos)))+'</div>';
+    if(r.completo){
+      h+=(r.estado==='balanced'?'<span class="badge b-ok">'+t('eBOk')+'</span>':r.estado==='unallocated'?'<span class="badge b-pend">'+t('eBFalta')+'</span>':'<span class="badge b-def">'+t('eBPasa')+'</span>')
+        +'<div class="msg">'+(r.estado==='balanced'?t('eMOk',eur(r.importe)):r.estado==='unallocated'?t('eMFalta',eur(r.sinAsignar)):t('eMPasa',eur(-r.sinAsignar)))+'</div>'
+        +'<div class="wrap"><table class="t"><thead><tr><th>'+t('eHDestino')+'</th><th>'+t('hCuenta')+'</th><th style="text-align:right">'+t('hImporte')+'</th></tr></thead><tbody>'
+        +EXTRA_DEST.map(function(k){ return fila(t(eKey(k)),r.cuentas[k],r.destinos[k]); }).join('')
+        +fila(t('eTotal'),'',r.asignado,'fin')+(r.sinAsignar<0?fila(t('eSobra'),'',-r.sinAsignar,'fin neg'):fila(t('eSin'),'',r.sinAsignar,'fin'))
+        +'</tbody></table></div>';
+    }
+    var rc=dcCalcular(V);
+    h+='<div class="aviso"><p>'+t('eNota')+(cDescon(rc)?'':' '+t('eNotaC',eur(rc.C)))+'</p></div>';
+    box.innerHTML=h;
+  }
+  function pintar(){
+    var abierto=!!(document.querySelector('#res details.det')&&document.querySelector('#res details.det').open);
+    $('res').innerHTML=resHTML(dcCalcular(V));
+    if(abierto){ var d=document.querySelector('#res details.det'); if(d) d.open=true; }
+    pintarExtra();
+  }
+  function todo(){
+    document.documentElement.setAttribute('lang',LANG); document.title='AORAES · '+t('navTag');
+    $('nav-tag').textContent=t('navTag'); $('h1').textContent=t('h1'); $('lede').textContent=t('lede');
+    $('form').innerHTML=formHTML();
+    document.querySelectorAll('[data-lang]').forEach(function(b){ b.classList.toggle('active',b.getAttribute('data-lang')===LANG); });
+    pintar();
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-lang]');
+    if(b){ LANG=b.getAttribute('data-lang'); try{localStorage.setItem('aoraes_lang',LANG);}catch(x){} todo(); return; }
+    if(e.target.id==='add'){ V.facturas.push({nombre:'',importe:'',reservado:'',restantes:''}); $('facturas').innerHTML=facturasHTML(); pintar(); return; }
+    var d=e.target.closest&&e.target.closest('[data-del]');
+    if(d){ V.facturas.splice(parseInt(d.getAttribute('data-del'),10),1); if(!V.facturas.length) V.facturas.push({nombre:'',importe:'',reservado:'',restantes:''}); $('facturas').innerHTML=facturasHTML(); pintar(); }
+  });
+  function cambio(e){
+    var el=e.target, ke=el.getAttribute&&el.getAttribute('data-e');
+    if(ke){ VX[ke]=el.value; pintarExtra(); return; }
+    var k=el.getAttribute&&el.getAttribute('data-f');
+    if(k){
+      if(el.type==='checkbox'){ V[k]=el.checked; if(k==='autonomo'){ $('chk-neto').hidden=!el.checked; if(!el.checked) V.netoConfirmado=false; } }
+      else V[k]=el.value;
+      pintar(); return;
+    }
+    var i=el.getAttribute&&el.getAttribute('data-fi');
+    if(i!=null){ V.facturas[parseInt(i,10)][el.getAttribute('data-fk')]=el.value; pintar(); }
+  }
+  $('form').addEventListener('input',cambio); $('form').addEventListener('change',cambio);
+  todo();
+})();
+</script>
+</body>
+</html>
