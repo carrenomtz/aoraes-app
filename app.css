@@ -1197,3 +1197,4 @@
 .inm-sec-body{padding:4px 14px 14px}
 @media(max-width:640px){.inm-ritmo-btns{grid-template-columns:repeat(2,1fr)}.inm-claves{grid-template-columns:1fr}}
 .inm-ritmo-btn small{font-size:12px;color:var(--muted,#6b6b6b);line-height:1.25;margin-top:2px}.inm-ritmo-btn.on small{color:#e8e2d2}
+.inm-titular{background:#faf7ee;border-left:3px solid var(--gold,#c9971c);padding:12px 16px;border-radius:8px;margin:10px 0;font-size:16px;line-height:1.5}

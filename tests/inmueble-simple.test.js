@@ -12,8 +12,12 @@ const EMOJI=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 test('la vista simple de Comprar pregunta el ritmo, muestra los costes del primer día y no lleva emojis', ()=>{
   const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
   vm.runInContext('_inmAdv=false',c);
+  const h0=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h0.indexOf('Elija arriba cómo quiere poner el dinero')>0 && h0.indexOf('Primer día')<0, 'sin elegir no hay resultado');
+  vm.runInContext('(function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFinBauspar(inm))); inm.estrategia="a";})()',c);
   const h=vm.runInContext('inmuebleBlock(rec)',c);
-  assert.ok(h.indexOf('¿A qué ritmo quiere hacer el Bausparvertrag?')>0);
+  assert.ok(h.indexOf('¿Cómo quiere poner el dinero?')>0);
+  assert.ok(h.indexOf('Hoy pone')>0 && h.indexOf('tendrá libre un crédito de')>0, 'titular en lenguaje llano');
   assert.ok(h.indexOf('data-inm-field="aportacionInicial"')>0 && h.indexOf('data-inm-field="pagoAhorro"')>0);
   assert.ok(h.indexOf('Primer día')>0 && h.indexOf('Costes de apertura')>0, 'costes de apertura visibles');
   assert.ok(!EMOJI.test(h.replace(/[✓★]/g,'')), 'sin emojis: '+(h.match(EMOJI)||[]));
