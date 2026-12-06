@@ -8,6 +8,7 @@ function cargar(){
     esc:s=>String(s==null?'':s),eur:n=>Math.round(n)+' €',ayudaIcono:()=>'',AYUDA_CAMPO:{}};
   vm.createContext(ctx);
   for(const f of ['calc.js','inmueble.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+  vm.runInContext('_inmAdv=true',ctx);
   return ctx;
 }
 test('los cuatro casos para un contrato de 200.000 €: 80.000, 40.000, 20.000 y 0 de golpe', ()=>{
@@ -36,6 +37,7 @@ test('cada caso de aportación trae su panel «Ver el camino» con los mismos n�
     esc:s=>String(s==null?'':s),eur:n=>Math.round(n).toLocaleString('de-DE')+' €',ayudaIcono:()=>'',AYUDA_CAMPO:{}};
   vm.createContext(ctx);
   for(const f of ['calc.js','inmueble.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),ctx,{filename:f});
+  vm.runInContext('_inmAdv=true',ctx);
   ctx.rec={inmueble:{precio:200000}};
   const h=vm.runInContext('inmuebleBlock(rec)',ctx);
   assert.strictEqual((h.match(/<tr class="inm-caso-camino">/g)||[]).length,5);   // los 4 casos + «Ahorro financiado»

@@ -719,11 +719,11 @@ function inmuebleRoadmapComprarHTML(precio,rEst,rk,estCfg,puente,zMeses,ptsBanco
 function inmuebleMomentosHTML(P){
   var r=P.rEst, rk=P.rk, precio=P.precio, puente=P.puente||0;
   if(!(precio>0)||!r||!(r.mesesAhorro>0)||r.noAmortiza||(rk&&rk.noAmortiza)) return '';
-  var hoy=(puente>0), conAhorro=(r.cuotaAhorro>0), extra=P.rL?(P.rLc||0):0;
+  var cA=(P.ahorroMes!=null)?P.ahorroMes:r.cuotaAhorro, hoy=(puente>0), conAhorro=(cA>0), extra=P.rL?(P.rLc||0):0;
   var finE=Math.max(inmuebleMesesDesdeHoy(r,0),P.rL?inmuebleMesesDesdeHoy(P.rL,0):0);
   var cuotaPre=(r.cuotaPrestamo||0)+extra;
   function mom(n,fase,ico,tit,cuerpo){
-    return '<li class="inm-mom" style="--c:var(--fase-'+fase+')"><span class="inm-mom-n">'+n+'</span><span class="inm-mom-ico" aria-hidden="true">'+ico+'</span><b class="inm-mom-tit">'+tit+'</b>'+cuerpo+'</li>';
+    return '<li class="inm-mom" style="--c:var(--fase-'+fase+')"><span class="inm-mom-n">'+n+'</span><b class="inm-mom-tit">'+tit+'</b>'+cuerpo+'</li>';
   }
   function band(fase,txt,val){ return '<div class="inm-mom-band" style="--c:var(--fase-'+fase+')"><span>'+txt+'</span> <b>'+val+'</b></div>'; }
   var prestamo='<p>'+(r.capitalPrestamo>0?'<span>Cuota de</span> <b>'+eur(cuotaPre)+'/mes</b> <span>durante</span> <b>'+inmuebleAniosUnos(r.mesesPrestamo)+'</b>.':'')+'</p>';
@@ -734,11 +734,12 @@ function inmuebleMomentosHTML(P){
     m1=mom(1,'puente','🔑','Hoy compras tu vivienda',
       '<p>Una financiación inicial te da el dinero para la compra.</p>'+
       '<p class="inm-mom-aviso">Sujeto a aprobación del crédito y garantías.</p>'+
-      '<p><span>Precio:</span> <b>'+eur(precio)+'</b>'+(r.aportacionInicial>0?' <span>· Aportación inicial:</span> <b>'+eur(r.aportacionInicial)+'</b>':'')+'</p>');
+      '<p><span>Precio:</span> <b>'+eur(precio)+'</b>'+(r.aportacionInicial>0?' <span>· Aportación inicial:</span> <b>'+eur(r.aportacionInicial)+'</b>':'')+'</p>'+
+      (P.comisionEur>0?'<p><span>Costes de apertura del contrato:</span> <b>'+eur(P.comisionEur)+'</b> <span>(se pagan hoy)</span></p>':''));
     m2=mom(2,'puente','🐷','Mientras vives en ella, construyes tu ahorro',
       band('puente','Intereses del puente',eur(puMes)+'/mes')+
       (conAhorro
-        ? band('ahorro','Ahorro en tu Bauspar',eur(r.cuotaAhorro)+'/mes')+'<div class="inm-mom-total"><span>Total al mes</span> <b>'+eur(r.cuotaAhorro+puMes)+'/mes</b></div>'
+        ? band('ahorro','Ahorro en tu Bauspar',eur(cA)+'/mes')+'<div class="inm-mom-total"><span>Total al mes</span> <b>'+eur(cA+puMes)+'/mes</b></div>'
         : '<p>Solo intereses: aquí no ahorras cada mes.</p>')+
       '<p><span>Durante</span> <b>'+inmuebleAnios(r.mesesAhorro)+'</b>.</p>');
     m3=mom(3,'prestamo','★','Tu contrato llega a la asignación',
@@ -748,7 +749,7 @@ function inmuebleMomentosHTML(P){
     m4=mom(4,'prestamo','📉','Pagas tu préstamo hasta terminar',prestamo+pagada);
   } else {
     m1=mom(1,'ahorro','🐷','Ahorras cada mes',
-      band('ahorro','Tu ahorro cada mes',eur(r.cuotaAhorro)+'/mes')+
+      band('ahorro','Tu ahorro cada mes',eur(cA)+'/mes')+
       '<p><span>Durante</span> <b>'+inmuebleAnios(r.mesesAhorro)+'</b>.</p>');
     m2=mom(2,'prestamo','★','Llega la asignación',
       '<p><span>Fecha estimada:</span> <b>'+inmuebleMesAnio(r.mesesAhorro)+'</b></p>'+
@@ -912,6 +913,58 @@ function inmuebleResultsHTML(precio,inm,asParts){
 // Cuerpo del paso ③ de Comprar. Lo usan el primer pintado y el refresco en vivo, para que los cuatro momentos y la frase
 // no desaparezcan al editar un campo. Lo esencial va a la vista (frase, cuatro momentos, hoja de ruta); la capacidad de pago, la
 // gráfica y las dos tarjetas de comparación quedan plegadas en «Ver detalle» (abiertas en Opciones avanzadas). No cambia ningún cálculo.
+// ---- Vista simple de Comprar: el asesor responde unas pocas preguntas y ve el camino del crédito con Bausparvertrag, sin banco. ----
+// Lo demás (comparar con el banco, gráfico, tabla de aportaciones, datos del cliente, impuestos) está en secciones cerradas que el
+// asesor abre cuando las necesita. No cambia ningún cálculo: usa los mismos campos (aportacionInicial, pagoAhorro) y las mismas funciones.
+function inmuebleOptSel(inm){ return (inm.estrategia==='b')?'b':'a'; }
+function inmuebleReservaNota(inm){
+  var f=inm.flujo; if(!f||!(f.gastosTotales>0)) return '';
+  var liq=f.liquido||0, g=f.gastosTotales, c3=Math.max(0,Math.floor((liq-3*g)/100)*100), c6=Math.max(0,Math.floor((liq-6*g)/100)*100);
+  if(liq<3*g) return '<p class="inm-ritmo-aviso"><span>Sin fondo de ahorro: el ahorro líquido ('+eur(liq)+') no cubre ni tres meses de gastos ('+eur(3*g)+'). Conviene crear primero esa reserva.</span></p>';
+  return '<p class="inm-eff-note"><span>Del análisis: ahorro líquido '+eur(liq)+' menos 6 meses de gastos ('+eur(6*g)+'). Con solo 3 meses de reserva podría poner '+eur(c3)+' en lugar de '+eur(c6)+'.</span></p>';
+}
+function inmuebleRitmoHTML(inm){
+  var o=inmuebleOptSel(inm), cfg=inm[o], bs=inmuebleFin(inm), T=INM_TARIFA_BAUSPAR;
+  if(!(bs>0)) return '<div class="inm-ritmo"><span class="inm-escenarios-tit">Ritmo del Bausparvertrag</span><p class="inm-eff-note"><span>Con el dinero propio indicado no hay nada que financiar.</span></p></div>';
+  var tope=Math.round(bs*(cfg.pct>=0?cfg.pct:T.pct)/100), com=(cfg.comision>=0?cfg.comision:T.comision)/100*bs;
+  var botones=INM_CASOS_APORTE.map(function(c){
+    var p=inmuebleCasoAporte(c.k,bs), act=(Math.round(cfg.aportacionInicial||0)===p.aportacionInicial&&Math.round(cfg.pagoAhorro||0)===p.pagoAhorro);
+    return '<button type="button" class="inm-ritmo-btn'+(act?' on':'')+'" data-inm-caso="'+c.k+'" data-inm-cardopt="'+o+'" data-inm-bsum="'+bs+'" aria-pressed="'+(act?'true':'false')+'"><b>'+c.t+'</b><span>'+eur(p.aportacionInicial)+'</span></button>';
+  }).join('');
+  return '<div class="inm-ritmo"><span class="inm-escenarios-tit">¿Cuánto aporta de golpe?</span>'+
+    '<p class="inm-eff-note"><span>El contrato pide ahorrar el '+String(cfg.pct>=0?cfg.pct:T.pct).replace('.',',')+' % ('+eur(tope)+'). Cuanto más pone de golpe, antes llega el crédito.</span></p>'+
+    '<div class="inm-ritmo-btns">'+botones+'</div>'+
+    '<div class="inm-toprow inm-ritmo-campos">'+
+      '<label class="inm-f"><span>Aporta de golpe (máx. '+eur(tope)+')</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="aportacionInicial" value="'+Math.round(cfg.aportacionInicial||0)+'" step="500" min="0"><span class="inm-suf">€</span></span></label>'+
+      '<label class="inm-f"><span>Ahorra cada mes</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="pagoAhorro" value="'+Math.round(cfg.pagoAhorro||0)+'" step="10" min="0"><span class="inm-suf">€/mes</span></span></label></div>'+
+    '<p class="inm-eff-note"><span>Costes de apertura ('+String(cfg.comision>=0?cfg.comision:T.comision).replace('.',',')+' %): '+eur(com)+', se pagan el primer día además de la aportación.</span></p></div>';
+}
+function inmuebleResultadoSimpleHTML(inm){
+  if(!inm.curvaModo) inm.curvaModo='bauspar';   // el gráfico empieza siempre por el Bausparvertrag sin banco
+  var fin=inmuebleFin(inm), P=inmuebleResultsHTML(fin,inm,true), o=inmuebleOptSel(inm), cfg=inm[o];
+  var r=P.rEst, bs=fin, T=INM_TARIFA_BAUSPAR;
+  P.comisionEur=(bs>0)?((cfg.comision>=0?cfg.comision:T.comision)/100*bs):0;
+  P.ahorroMes=Math.max(0,cfg.pagoAhorro||0);   // lo que el cliente decide ahorrar al mes (la comisión se paga el primer día)
+  var momentos=inmuebleMomentosHTML(P);
+  var cifras='';
+  if(r&&r.mesesAhorro>0&&!r.noAmortiza){
+    var hoy=(P.puente>0), mes=P.ahorroMes+(hoy?P.puente/r.mesesAhorro:0);
+    cifras='<div class="inm-claves">'+
+      '<div><span>Primer día</span><b>'+eur((r.aportacionInicial||0)+P.comisionEur)+'</b><small>aportación + costes de apertura</small></div>'+
+      '<div><span>Hasta el crédito</span><b>'+inmuebleAnios(r.mesesAhorro)+'</b><small>'+eur(mes)+' al mes</small></div>'+
+      '<div><span>Después</span><b>'+eur(r.cuotaPrestamo||0)+'/mes</b><small>durante '+inmuebleAnios(r.mesesPrestamo||0)+'</small></div></div>';
+  }
+  var cmp=inmuebleFraseResultadoHTML()+P.frase;
+  function sec(titulo,cuerpo,nota){ return '<details class="inm-sec"><summary>'+titulo+(nota?' <small>'+nota+'</small>':'')+'</summary><div class="inm-sec-body">'+cuerpo+'</div></details>'; }
+  return inmuebleFinLine(inm)+cifras+(momentos||'<p class="inm-eff-note"><span>Completa el precio y el ritmo para ver el camino del crédito.</span></p>')+
+    '<div class="inm-secs">'+
+      sec('Comparar con el banco',cmp+P.cards,'tipo de interés y hipoteca directa')+
+      sec('Otras formas de aportar',inmuebleCasosAporteHTML(o,cfg,fin,inm.banco.interesPrestamo),'tabla comparativa')+
+      sec('Gráfico: cuánto queda por pagar',P.curva)+
+      sec('Capacidad de pago',P.capacidad||'<p class="inm-eff-note"><span>Indica el ingreso del hogar en opciones avanzadas.</span></p>')+
+    '</div>';
+}
+
 function inmuebleResultadoCompraHTML(inm,abierto){
   var fin=inmuebleFin(inm), P=inmuebleResultsHTML(fin,inm,true);
   return inmuebleFinLine(inm)+inmuebleFraseResultadoHTML()+inmuebleMomentosHTML(P)+P.frase+P.roadmap+
@@ -1087,6 +1140,20 @@ function inmuebleTopFieldsHTML(inm){
       '<label class="inm-f inm-inicio"><span>Mes de inicio</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-inicio" value="'+(inm.inicio||(function(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);})())+'"></span></label><label class="inm-f inm-inicio"><span>Fecha de refinanciación</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-fecha-refi" value="'+inmuebleFechaRefiYM(inm)+'"></span></label></div>'+inmuebleFondosHTML(inm);
 }
 
+function inmuebleCompraSimpleBody(inm){
+  var o=inmuebleOptSel(inm), bs=inmuebleFin(inm);
+  function sec(titulo,cuerpo,nota){ return '<details class="inm-sec"><summary>'+titulo+(nota?' <small>'+nota+'</small>':'')+'</summary><div class="inm-sec-body">'+cuerpo+'</div></details>'; }
+  return '<div class="inm-paso"><b>1</b> La vivienda y el dinero propio</div>'+inmuebleTopFieldsHTML(inm)+inmuebleReservaNota(inm)+
+    '<div class="inm-paso"><b>2</b> ¿A qué ritmo quiere hacer el Bausparvertrag?</div>'+
+    inmuebleStrategyToggle(inm.estrategia,[{key:'a',label:inmuebleEstNombre(inm.a,'A')},{key:'b',label:inmuebleEstNombre(inm.b,'B')}])+
+    inmuebleRitmoHTML(inm)+
+    '<div class="inm-paso"><b>3</b> El camino del crédito</div><div id="inm-results-wrap">'+inmuebleResultadoSimpleHTML(inm)+'</div>'+
+    '<div class="inm-secs">'+
+      sec('Tipo de interés del banco',inmuebleOptionCard('banco','Banco directo',inm.banco,'Se usa para comparar y para el interés mientras se espera la asignación.',undefined,inm),'para comparar con el banco')+
+      sec('Datos del cliente y de la vivienda',inmuebleSituacionHTML(inm),'estado federal, uso, ingresos')+
+    '</div>';
+}
+
 function inmuebleBlock(rec){
   var inm=normalizeInmueble(rec);
   var comb=(inm.modo==='refi'&&inm.refi.compraNueva);
@@ -1103,6 +1170,7 @@ function inmuebleBlock(rec){
           :inmuebleOptionCard('refiB','Badenia · '+inmuebleEstNombre(inm.refi.b,'B'),inm.refi.b,'Ahorro en paralelo hasta la fecha de refinanciación.',inm.refi.importeOriginal))+
       '</div>'+
       '<div id="inm-results-wrap">'+(comb?inmuebleFinLine(inm):'')+inmuebleRefiResultsHTML(inm.refi,false,inm)+'</div>'
+    : (!_inmAdv)?inmuebleCompraSimpleBody(inm)
     : '<div class="inm-paso"><b>①</b> La vivienda</div>'+inmuebleTopFieldsHTML(inm)+'<div class="inm-paso"><b>②</b> Bauspar frente al banco</div>'+inmuebleSituacionHTML(inm)+
       '<div class="inm-cmp-wrap inm-simple-only"><span class="inm-cmp-lab">Opción de Bausparvertrag</span></div>'+inmuebleStrategyToggle(inm.estrategia,[
         {key:'a',label:inmuebleEstNombre(inm.a,'A')},
@@ -1119,8 +1187,8 @@ function inmuebleBlock(rec){
       '</div>'+
       '<div class="inm-paso"><b>③</b> El resultado</div><div id="inm-results-wrap">'+inmuebleResultadoCompraHTML(inm,_inmAdv)+'</div>';
   return ('<div class="ws-card '+(_inmAdv?'inm-adv-mode':'inm-simple')+'"><h3>Proyecto inmobiliario</h3>'+
-    '<div class="inm-toprow">'+inmuebleModeToggle(inmuebleModoClave(inm))+'<div class="inm-actions"><button type="button" class="ws-cta inm-print" id="inm-pres-btn">🎬 Presentación</button><button type="button" class="ws-cta ghost inm-print" id="inm-print-btn">🖨 Imprimir informe</button><button type="button" class="ws-cta ghost inm-print inm-adv-btn" id="inm-adv-btn" aria-pressed="'+(_inmAdv?'true':'false')+'"><span class="inm-lab-open">⚙ Opciones avanzadas</span><span class="inm-lab-close">✕ Ocultar opciones avanzadas</span></button></div></div>'+
-    '<p class="ws-lead inm-simple-only"><span>'+(inm.modo==='refi'?(inm.refi.compraNueva?'Escribe el precio y el tipo del banco: el resto se calcula solo.':'Cuéntanos del crédito actual y el tipo del banco: el resto se calcula solo.'):'Escribe el precio, el plazo y el tipo del banco, y el ahorro mensual: el resto se calcula solo.')+'</span> <span>Para ajustar fechas, pagos o amortización extra, pulsa «Opciones avanzadas».</span></p>'+
+    '<div class="inm-toprow">'+inmuebleModeToggle(inmuebleModoClave(inm))+'<div class="inm-actions"><button type="button" class="ws-cta inm-print" id="inm-pres-btn">Presentación</button><button type="button" class="ws-cta ghost inm-print" id="inm-print-btn">Imprimir informe</button><button type="button" class="ws-cta ghost inm-print inm-adv-btn" id="inm-adv-btn" aria-pressed="'+(_inmAdv?'true':'false')+'"><span class="inm-lab-open">Opciones avanzadas</span><span class="inm-lab-close">Ocultar opciones avanzadas</span></button></div></div>'+
+    '<p class="ws-lead inm-simple-only"><span>'+(inm.modo==='refi'?(inm.refi.compraNueva?'Escribe el precio y el tipo del banco: el resto se calcula solo.':'Cuéntanos del crédito actual y el tipo del banco: el resto se calcula solo.'):'Indica el precio y a qué ritmo hace el Bausparvertrag: el camino del crédito se calcula solo.')+'</span> <span>Para ajustar fechas, pagos o amortización extra, pulsa «Opciones avanzadas».</span></p>'+
     '<p class="ws-lead inm-adv">'+(inm.modo==='refi'&&inm.refi.compraNueva
       ?'Compra hoy con una hipoteca bancaria y, a la vez, ahorra en un Bausparvertrag: cuando termina el tipo fijo, el préstamo del Bausparvertrag sustituye lo que queda de la hipoteca. Compara seguir con el banco, refinanciar con banco a tipo de mercado, o refinanciar con Badenia a un tipo fijado hoy. Cálculo orientativo con amortización estándar.'
       :inm.modo==='refi'
@@ -1365,7 +1433,7 @@ function inmuebleRedibujar(){
   Array.prototype.forEach.call(sec.querySelectorAll('details'),function(d){ var k=clave(d); if(k in estado) d.open=estado[k]; });
   window.scrollTo(0,y);
 }
-function refreshInmuebleResults(){
+function refreshInmuebleResults(forzarRitmo){
   if(!APP_HOST.wsRec||!APP_HOST.wsRec.inmueble) return;
   var inm=normalizeInmueble(APP_HOST.wsRec);
   var el=document.getElementById('inm-results-wrap'); if(!el) return;
@@ -1373,8 +1441,12 @@ function refreshInmuebleResults(){
     el.innerHTML=(inm.refi.compraNueva?inmuebleFinLine(inm):'')+inmuebleRefiResultsHTML(inm.refi,false,inm);
     var sw=document.getElementById('inm-refi-saldo-wrap'); if(sw) sw.innerHTML=inmuebleRefiSaldoHTML(inm.refi);
   } else {
-    var det=el.querySelector('.inm-ver-detalle');
-    el.innerHTML=inmuebleResultadoCompraHTML(inm,det?det.open:_inmAdv);
+    var det=el.querySelector('.inm-ver-detalle'), abiertas=Array.prototype.map.call(el.querySelectorAll('details.inm-sec'),function(d){ return d.open; });
+    el.innerHTML=_inmAdv?inmuebleResultadoCompraHTML(inm,det?det.open:_inmAdv):inmuebleResultadoSimpleHTML(inm);
+    Array.prototype.forEach.call(el.querySelectorAll('details.inm-sec'),function(d,i){ if(abiertas[i]) d.open=true; });
+    // Preguntas de ritmo: se redibujan salvo que el cursor esté escribiendo en ellas.
+    var rit=document.querySelector('.inm-ritmo');
+    if(rit&&(forzarRitmo===true||!rit.contains(document.activeElement))) rit.outerHTML=inmuebleRitmoHTML(inm);
     // Las sugerencias dependen del precio y de la cuota: se actualizan al cambiar cualquier dato (este bloque no tiene campos de texto).
     var situ=document.querySelector('.inm-situ'); if(situ) situ.outerHTML=inmuebleSituacionHTML(inm);
   }
@@ -1463,6 +1535,9 @@ function inmuebleOnClick(e){
     inmuebleRedibujar(); scheduleInmuebleSave(); return true; }
   var rcaso=e.target.closest('[data-inm-caso]');
   if(rcaso){ var cardCaso=document.querySelector('.inm-card[data-inm-card="'+rcaso.getAttribute('data-inm-cardopt')+'"]'); var patchC=inmuebleCasoAporte(rcaso.getAttribute('data-inm-caso'),parseFloat(rcaso.getAttribute('data-inm-bsum'))||0);
+    if(!cardCaso){ // vista simple: no hay tarjeta del contrato, el caso se escribe directamente en el modelo
+      if(APP_HOST.wsRec){ var inmCS=normalizeInmueble(APP_HOST.wsRec), oCS=rcaso.getAttribute('data-inm-cardopt'); if(inmCS[oCS]){ Object.keys(patchC).forEach(function(k){ inmCS[oCS][k]=patchC[k]; }); refreshInmuebleResults(true); scheduleInmuebleSave(); } }
+      return true; }
     Object.keys(patchC).forEach(function(k){ var inpC=cardCaso&&cardCaso.querySelector('[data-inm-field="'+k+'"]'); if(inpC){ inpC.value=patchC[k]; inpC.dispatchEvent(new Event('input',{bubbles:true})); } }); return true; }
   var rt=e.target.closest('[data-inm-quickfield]');
       if(rt){ var card=rt.closest('.inm-card'); var inp=card&&card.querySelector('[data-inm-field="'+rt.getAttribute('data-inm-quickfield')+'"]'); if(inp){ inp.value=rt.getAttribute('data-inm-quickval'); inp.dispatchEvent(new Event('input',{bubbles:true})); } return true; }
@@ -1517,9 +1592,11 @@ function inmuebleOnClick(e){
       if(inmAdvBtn){
         var cardAdv=inmAdvBtn.closest('.ws-card'); if(!cardAdv) return true;
         _inmAdv=!cardAdv.classList.contains('inm-adv-mode');
+        try{ localStorage.setItem('aoraes_inm_adv',_inmAdv?'1':'0'); }catch(err){}
+        // El cuerpo de Comprar es distinto en simple y en avanzado: se redibuja entero.
+        if(APP_HOST.wsRec&&document.getElementById('sec-inmueble')){ inmuebleRedibujar(); return true; }
         cardAdv.classList.toggle('inm-adv-mode',_inmAdv); cardAdv.classList.toggle('inm-simple',!_inmAdv);
         inmAdvBtn.setAttribute('aria-pressed',_inmAdv?'true':'false');
-        try{ localStorage.setItem('aoraes_inm_adv',_inmAdv?'1':'0'); }catch(err){}
         var detAdv=cardAdv.querySelector('.inm-ver-detalle'); if(detAdv) detAdv.open=_inmAdv;
         return true;
       }

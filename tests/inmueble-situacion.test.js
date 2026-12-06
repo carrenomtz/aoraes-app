@@ -8,6 +8,7 @@ function cargar(){
     esc:s=>String(s==null?'':s),eur:n=>Math.round(n).toLocaleString('de-DE')+' €',ayudaIcono:()=>'',AYUDA_CAMPO:{}};
   vm.createContext(ctx);
   for(const f of ['calc.js','inmueble.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+  vm.runInContext('_inmAdv=true',ctx);
   return ctx;
 }
 test('las sugerencias salen del precio: 200.000 € → 40.000 de aportación y 400 €/mes de ahorro', ()=>{

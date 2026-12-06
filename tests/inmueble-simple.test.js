@@ -1,0 +1,50 @@
+const test=require('node:test'), assert=require('node:assert'), fs=require('fs'), path=require('path'), vm=require('vm');
+function cargar(){
+  const ctx={console,Math,Date,JSON,Object,Array,String,Number,isNaN,parseFloat,parseInt,RegExp,Error,setTimeout,clearTimeout,
+    localStorage:{getItem:()=>null,setItem(){}},window:{addEventListener(){}},
+    document:{addEventListener(){},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]},APP_HOST:{wsRec:null},
+    esc:s=>String(s==null?'':s),eur:n=>Math.round(n).toLocaleString('de-DE')+' €',ayudaIcono:()=>'',AYUDA_CAMPO:{}};
+  vm.createContext(ctx);
+  for(const f of ['calc.js','inmueble.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),ctx,{filename:f});
+  return ctx;
+}
+const EMOJI=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+test('la vista simple de Comprar pregunta el ritmo, muestra los costes del primer día y no lleva emojis', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
+  vm.runInContext('_inmAdv=false',c);
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('¿A qué ritmo quiere hacer el Bausparvertrag?')>0);
+  assert.ok(h.indexOf('data-inm-field="aportacionInicial"')>0 && h.indexOf('data-inm-field="pagoAhorro"')>0);
+  assert.ok(h.indexOf('Primer día')>0 && h.indexOf('Costes de apertura')>0, 'costes de apertura visibles');
+  assert.ok(!EMOJI.test(h.replace(/[✓★]/g,'')), 'sin emojis: '+(h.match(EMOJI)||[]));
+  // el ritmo va antes del camino; lo complejo está en secciones cerradas (sin atributo open)
+  assert.ok(h.indexOf('inm-ritmo')<h.indexOf('inm-results-wrap'));
+  assert.strictEqual((h.match(/<details class="inm-sec" open/g)||[]).length,0);
+  assert.ok(h.indexOf('Comparar con el banco')>h.indexOf('inm-results-wrap'));
+});
+test('en la vista simple el gráfico empieza por el Bausparvertrag, no por el banco', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
+  vm.runInContext('_inmAdv=false',c);
+  vm.runInContext('inmuebleBlock(rec)',c);
+  assert.strictEqual(vm.runInContext('normalizeInmueble(rec).curvaModo',c),'bauspar');
+});
+test('aportar de golpe el 40 % reduce la espera y el primer día incluye la comisión del 1,6 %', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
+  const o=JSON.parse(vm.runInContext(`(function(){var inm=normalizeInmueble(rec),bs=inmuebleFin(inm),T=INM_TARIFA_BAUSPAR;
+    var t=inmuebleCasoAporte('todo',bs),n=inmuebleCasoAporte('nada',bs);
+    return JSON.stringify({bs:bs,com:bs*T.comision/100,ap:t.aportacionInicial,esp:calcInmuebleOption(bs,Object.assign({},inm.a,t)).mesesAhorro,espN:calcInmuebleOption(bs,Object.assign({},inm.a,n)).mesesAhorro});})()`,c));
+  assert.strictEqual(o.ap,Math.round(o.bs*0.4));
+  assert.ok(o.esp<o.espN);
+  vm.runInContext('_inmAdv=false; (function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFin(inm))); inm.estrategia="a";})()',c);
+  const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
+  const total=Math.round(o.ap+o.com).toLocaleString('de-DE')+' €';
+  assert.ok(h.indexOf('<b>'+total+'</b>')>0, 'primer día = aportación + comisión: '+total);
+  assert.ok(h.indexOf('aportación + costes de apertura')>0);
+});
+test('sin fondo de ahorro: la nota avisa cuando el líquido no cubre 3 meses de gastos', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:250000}};
+  const f=vm.runInContext('inmuebleReservaNota({flujo:{liquido:2000,gastosTotales:2500}})',c);
+  assert.ok(f.indexOf('Sin fondo de ahorro')>0);
+  const g=vm.runInContext('inmuebleReservaNota({flujo:{liquido:30000,gastosTotales:2500}})',c);
+  assert.ok(g.indexOf('3 meses')>0 && g.indexOf('Sin fondo')<0);
+});

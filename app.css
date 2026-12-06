@@ -1180,3 +1180,19 @@
 .inm-caso-pasos li b{font-size:13px; color:var(--navy)}
 .inm-caso-pasos li span{color:#44505f}
 .inm-caso-lab{display:inline-block;border:1px dashed #E6DCC3;border-radius:8px;padding:6px 10px;font:600 13px Inter,sans-serif;color:#1B2A44}
+
+/* Comprar, vista simple: ritmo del Bausparvertrag, tres cifras clave y secciones cerradas */
+.inm-ritmo{margin:10px 0 14px}
+.inm-ritmo-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.inm-ritmo-btn{display:flex;flex-direction:column;gap:2px;padding:10px 8px;border:1px solid var(--line,#d9d4c7);background:#fff;border-radius:10px;cursor:pointer;font:inherit;text-align:center}
+.inm-ritmo-btn b{font-weight:600}.inm-ritmo-btn span{color:var(--muted,#6b6b6b);font-size:13px}
+.inm-ritmo-btn.on{border-color:var(--navy,#10243e);background:var(--navy,#10243e);color:#fff}.inm-ritmo-btn.on span{color:#e8e2d2}
+.inm-ritmo-aviso,.inm-ritmo .inm-ritmo-aviso{background:#fdf2dc;border-left:3px solid #c9971c;padding:8px 12px;border-radius:6px;margin:8px 0;font-size:14px}
+.inm-claves{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}
+.inm-claves>div{border:1px solid var(--line,#d9d4c7);border-radius:12px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:2px}
+.inm-claves span{font-size:13px;color:var(--muted,#6b6b6b)}.inm-claves b{font-size:22px;color:var(--navy,#10243e)}.inm-claves small{font-size:12.5px;color:var(--muted,#6b6b6b)}
+.inm-secs{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.inm-sec{border:1px solid var(--line,#d9d4c7);border-radius:10px;background:#fff}
+.inm-sec>summary{cursor:pointer;padding:11px 14px;font-weight:600}.inm-sec>summary small{font-weight:400;color:var(--muted,#6b6b6b);margin-left:6px}
+.inm-sec-body{padding:4px 14px 14px}
+@media(max-width:640px){.inm-ritmo-btns{grid-template-columns:repeat(2,1fr)}.inm-claves{grid-template-columns:1fr}}
