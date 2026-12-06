@@ -85,7 +85,7 @@ test('con el precio entero se avisa si el primer día supera el dinero propio, y
   assert.ok(vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c).indexOf('es más que el dinero propio indicado')>0);
   vm.runInContext('normalizeInmueble(rec).capitalPropio=132000',c);
   const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
-  assert.ok(h.indexOf('es más que el dinero propio')<0 && vm.runInContext('_inmTitular',c).indexOf('Le sobran <b>48.800 €</b>')>0, 'sobran 132.000 − 83.200');
+  assert.ok(h.indexOf('es más que el dinero propio')<0 && h.indexOf('<b>48.800 €</b> sin usar')>0, 'sobran 132.000 − 83.200');
 });
 
 test('la fecha de asignación de la Modellrechnung manda sobre los 3,6 años (caso de Badenia: 200.000 €, 80.000 € + 100 €/mes, asignación 66 meses después)', ()=>{
@@ -129,4 +129,14 @@ test('comparación con los mismos pagos: el Bausparvertrag cuadra con la tarjeta
   const cap=132000, esperado=Math.round(cap+o.ini).toLocaleString('de-DE')+' €';
   assert.ok(h.indexOf('capital propio + aportación inicial')>0 && h.indexOf('<b>'+esperado+'</b>')>0, 'dinero en mano al firmar '+esperado);
   assert.ok(h.indexOf('solo la fase de préstamo del Bausparvertrag')>0, 'el 2,10 % se aclara');
+});
+
+test('el pago mensual de la espera separa ahorro e intereses del crédito puente (no es ahorro) y el resumen no mezcla el dinero que sobra', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
+  vm.runInContext('_inmAdv=false',c);
+  vm.runInContext('inmuebleBlock(rec)',c);
+  vm.runInContext('(function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFinBauspar(inm))); inm.estrategia="a";})()',c);
+  const h=vm.runInContext('inmuebleBlock(rec)',c), t=vm.runInContext('_inmTitular',c);
+  assert.ok(t.indexOf('solo intereses del crédito puente (no es ahorro)')>0 && t.indexOf('Le sobran')<0, 'resumen: pago = solo intereses del puente');
+  assert.ok(h.indexOf('Aunque no ahorre nada cada mes, paga unos <b>625 €</b>')>0 && h.indexOf('en total unos <b>625 €</b>')>0, 'nota junto a «Pone cada mes»');
 });

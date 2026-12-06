@@ -972,6 +972,14 @@ function inmuebleAplicarAsig(inm,opt){
   if(meses!=null&&meses>0){ cfg.anios=Math.max(BAUSPAR_MIN_ANIOS,Math.round(meses/12*100)/100); cfg.ahorroPorTiempo=true; cfg.sinMinimoAhorro=true; }
   else { delete cfg.asigFecha; delete cfg.ahorroPorTiempo; delete cfg.sinMinimoAhorro; cfg.anios=defaultInmueble()[opt].anios; }
 }
+// Aclara que el pago mensual de la espera no es solo "Pone cada mes": además hay intereses del crédito puente (mismos datos que el resultado).
+function inmuebleRitmoPuenteNota(inm,bs,cfg){
+  var r=calcInmuebleOption(bs,cfg), m=r.mesesAhorro||0;
+  if(!(m>0&&((cfg.pagoAhorro||0)>0||(cfg.aportacionInicial||0)>0)&&inmuebleRequierePuente(inm))) return '';
+  var tipo=(cfg.interesPuente>0)?cfg.interesPuente:inm.banco.interesPrestamo, mes=inmuebleCostePuente(bs,tipo,m)/m, ah=cfg.pagoAhorro||0;
+  if(!(mes>0)) return '';
+  return '<p class="inm-eff-note"><span>'+(ah>0?'Además del ahorro de cada mes, paga':'Aunque no ahorre nada cada mes, paga')+' unos <b>'+eur(mes)+'</b> al mes de intereses del crédito puente, que adelanta el banco hasta la asignación. Mientras espera, en total unos <b>'+eur(ah+mes)+'</b> al mes. Esos intereses no son ahorro: son el coste de tener el crédito ya.</span></p>';
+}
 var INM_RITMO_ROT={todo:'Todo de golpe',mitad:'La mitad de golpe',cuarto:'Una cuarta parte de golpe',nada:'Solo mensualidad'};
 function inmuebleRitmoHTML(inm){
   var o=inmuebleOptSel(inm), cfg=inm[o], bs=inmuebleFinBauspar(inm), T=INM_TARIFA_BAUSPAR, resto=inmuebleBaseResto(inm);
@@ -988,6 +996,7 @@ function inmuebleRitmoHTML(inm){
     '<div class="inm-toprow inm-ritmo-campos">'+
       '<label class="inm-f"><span>Pone de golpe (máx. '+eur(tope)+')</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="aportacionInicial" value="'+Math.round(cfg.aportacionInicial||0)+'" step="500" min="0"><span class="inm-suf">€</span></span></label>'+
       '<label class="inm-f"><span>Pone cada mes</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="pagoAhorro" value="'+Math.round(cfg.pagoAhorro||0)+'" step="10" min="0"><span class="inm-suf">€/mes</span></span></label></div>'+
+    inmuebleRitmoPuenteNota(inm,bs,cfg)+
     '<details class="inm-mr-det"'+((cfg.asigFecha||cfg.pagoPrestamo>0)?' open':'')+'><summary>Tengo la Modellrechnung de Badenia</summary>'+
     '<div class="inm-toprow inm-ritmo-campos inm-mr">'+
       '<label class="inm-f"><span>Firma del contrato</span><span class="inm-inp-wrap"><input type="month" class="inm-inp" id="inm-mr-inicio" value="'+esc(inm.inicio||inmuebleMesInicioHoy())+'"></span></label>'+
@@ -1017,19 +1026,20 @@ function inmuebleResultadoSimpleHTML(inm){
   var sinElegir=!((cfg.aportacionInicial||0)>0||(cfg.pagoAhorro||0)>0);   // aún no ha dicho cómo quiere poner el dinero
   var momentos=sinElegir?'':inmuebleMomentosHTML(P);
   var difC=r?Math.max(0,(r.cuotaAhorro||0)-(P.ahorroMes||0)):0;
-  var titular='';
+  var titular='', sobra='';
   _inmTitular='';
   if(!sinElegir&&r&&r.mesesAhorro>0&&!r.noAmortiza){
     var pr0=(r.aportacionInicial||0)+P.comisionEur, mes0=P.ahorroMes+((P.puente>0)?P.puente/r.mesesAhorro:0);
-    titular='<p class="inm-titular">Hoy pone <b>'+eur(pr0)+'</b>'+((r.aportacionInicial>0)?' ('+eur(r.aportacionInicial)+' de golpe y '+eur(P.comisionEur)+' de costes de apertura)':' (los costes de apertura)')+'. Paga unos <b>'+eur(mes0)+'</b> al mes mientras espera. En unos <b>'+anT(r.mesesAhorro)+'</b> tendrá libre un crédito de <b>'+eur(r.capitalPrestamo||0)+'</b>, que pagará con <b>'+eur(r.cuotaPrestamo||0)+'</b> al mes.'+((!resto&&(inm.capitalPropio||0)>pr0+0.5)?' Le sobran <b>'+eur((inm.capitalPropio||0)-pr0)+'</b> de su dinero propio.':'')+'</p>';
+    titular='<p class="inm-titular">Hoy pone <b>'+eur(pr0)+'</b>'+((r.aportacionInicial>0)?' ('+eur(r.aportacionInicial)+' de golpe y '+eur(P.comisionEur)+' de costes de apertura)':' (los costes de apertura)')+'. Paga unos <b>'+eur(mes0)+'</b> al mes mientras espera'+((P.puente>0)?((P.ahorroMes>0)?' ('+eur(P.ahorroMes)+' de ahorro y '+eur(P.puente/r.mesesAhorro)+' de intereses del crédito puente)':', solo intereses del crédito puente (no es ahorro)'):'')+'. En unos <b>'+anT(r.mesesAhorro)+'</b> tendrá libre un crédito de <b>'+eur(r.capitalPrestamo||0)+'</b>, que pagará con <b>'+eur(r.cuotaPrestamo||0)+'</b> al mes.</p>';
     _inmTitular=titular;
+    if(!resto&&(inm.capitalPropio||0)>pr0+0.5) sobra='<p class="inm-eff-note"><span>Del dinero propio indicado ('+eur(inm.capitalPropio||0)+') quedan <b>'+eur((inm.capitalPropio||0)-pr0)+'</b> sin usar en este plan.</span></p>';
   }
   var cmp=(difC>=1?'<p class="inm-eff-note"><span>En esta comparación la comisión de apertura se reparte dentro de la cuota de ahorro (+'+eur(difC)+' al mes); en el camino de arriba se paga el primer día. Por eso las cuotas no coinciden.</span></p>':'')+inmuebleFraseResultadoHTML()+P.frase;
   var primer=(r?(r.aportacionInicial||0):0)+P.comisionEur, cap=inm.capitalPropio||0, liq=(inm.flujo&&inm.flujo.liquido)||0, aviso='';
   if(!resto&&primer>cap+0.5) aviso='<p class="inm-ritmo-aviso"><span>El primer día ('+eur(primer)+') es más que el dinero propio indicado ('+eur(cap)+'). Reduce la aportación o sube el dinero propio.</span></p>';
   else if(resto&&liq>0&&primer+cap>liq+0.5) aviso='<p class="inm-ritmo-aviso"><span>El primer día ('+eur(primer)+') más el dinero propio ya usado ('+eur(cap)+') suman '+eur(primer+cap)+', más que el ahorro líquido del análisis ('+eur(liq)+'). Reduce la aportación o el dinero propio.</span></p>';
   function sec(titulo,cuerpo,nota){ return '<details class="inm-sec"><summary>'+titulo+(nota?' <small>'+nota+'</small>':'')+'</summary><div class="inm-sec-body">'+cuerpo+'</div></details>'; }
-  return (resto?inmuebleFinLine(inm):'')+aviso+(momentos?(P.curva+P.roadmap):'<p class="inm-eff-note"><span>'+(sinElegir?'Elija arriba cómo quiere poner el dinero y aquí verá cuándo tendrá libre el crédito.':'Completa el precio y el ritmo para ver el camino del crédito.')+'</span></p>')+
+  return (resto?inmuebleFinLine(inm):'')+aviso+sobra+(momentos?(P.curva+P.roadmap):'<p class="inm-eff-note"><span>'+(sinElegir?'Elija arriba cómo quiere poner el dinero y aquí verá cuándo tendrá libre el crédito.':'Completa el precio y el ritmo para ver el camino del crédito.')+'</span></p>')+
     '<div class="inm-secs">'+
       sec('Comparar con el banco',cmp+P.cards,'tipo de interés y hipoteca directa')+
       sec('Otras formas de aportar',inmuebleCasosAporteHTML(o,cfg,fin,inm.banco.interesPrestamo),'tabla comparativa')+
