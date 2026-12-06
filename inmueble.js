@@ -855,7 +855,7 @@ function inmuebleResultsHTML(precio,inm,asParts){
       (r.topeAplicado?'<div class="inm-res-line inm-eff-hint"><span>Tope aplicado: como máximo '+eur(r.sondertilgung)+'/año</span></div>':'')+
       (r.recargoST>0?'<div class="inm-res-line inm-eff-hint inm-detalle"><span>Con un recargo de interés de</span><b>'+String(Math.round(r.recargoST*100)/100).replace('.',',')+' puntos</b><span>por el pago extra (ya incluido en la cuota y los intereses)</span></div>':'')+
       (r.recargoSuperaAhorro?'<div class="inm-res-warn"><span>El recargo cuesta más de lo que ahorra el pago extra.</span></div>':'')+
-      (r.tasaEfectiva!=null?'<div class="inm-res-line inm-eff inm-detalle"><span>Interés efectivo del préstamo<span class="inm-eff-hint"> · nominal '+String(r.tasaNominal).replace('.',',')+'%</span></span><b>'+(r.tasaEfectiva*100).toFixed(2).replace('.',',')+'%</b></div>':'')+
+      (r.tasaEfectiva!=null?'<div class="inm-res-line inm-eff inm-detalle"><span>Interés efectivo del préstamo<span class="inm-eff-hint"> · nominal '+String(r.tasaNominal).replace('.',',')+'%'+(isBanco?'':' · solo la fase de préstamo del Bausparvertrag, sin el puente')+'</span></span><b>'+(r.tasaEfectiva*100).toFixed(2).replace('.',',')+'%</b></div>':'')+
       // Comprar hoy con Bausparvertrag: el coste principal incluye el puente (sin él, el Bausparvertrag parecía más barato de lo que es y
       // el orden 40 % / 50 % se invertía). El coste sin puente solo vale si se espera a la asignación para comprar: va al detalle.
       // Lenguaje llano: lo que cuesta la vivienda (precio + gastos) más lo que cuesta el dinero prestado (intereses y comisiones). Antes
@@ -870,7 +870,7 @@ function inmuebleResultsHTML(precio,inm,asParts){
           '<div class="inm-res-line"><span>'+(conP?'Intereses y comisiones (puente incluido)*':'Intereses y comisiones')+'</span><b>'+eur(intereses)+'</b></div>'+
           (conP?'<div class="inm-res-line inm-detalle"><span>De ellos, intereses del puente hasta la asignación*</span><b>'+eur(puente)+'</b></div>':'')+
           '<div class="inm-res-line total"><span>Total que pagas por la vivienda</span><b>'+eur(costeCompra+intereses)+'</b></div>'+
-          (capitalAportado>0?'<div class="inm-res-line inm-detalle"><span>De ello, lo pones tú al principio (capital propio)</span><b>'+eur(capitalAportado)+'</b></div>':'')+
+          ((capitalAportado>0||(!isBanco&&r.aportacionInicial>0))?'<div class="inm-res-line inm-detalle"><span>De ello, lo pones tú al principio ('+((!isBanco&&r.aportacionInicial>0)?'capital propio + aportación inicial':'capital propio')+')</span><b>'+eur(capitalAportado+(isBanco?0:(r.aportacionInicial||0)))+'</b></div>':'')+
           (conP?'<div class="inm-res-line inm-detalle"><span>Total si esperas a la asignación para comprar (sin puente)</span><b>'+eur(costeCompra+intereses-puente)+'</b></div>':'');
       })()+
       // La comparación en euros solo se publica cuando ambos lados pagan lo mismo al mes (ORDEN 8.5 de la especificación): con pagos
@@ -908,7 +908,7 @@ function inmuebleResultsHTML(precio,inm,asParts){
   var curva=curvaHead+hitosH+'</div>', curvaSolo=curvaHead+'</div>', hitosCard=hitosH?('<div class="inm-curve-card">'+hitosH+'</div>'):'';
   var roadmap=inmuebleRoadmapComprarHTML(precio,rEst,rk,estCfg,puente,zMb,ptsBanco,{bsum:bsum,rL:rL,L:Lresto,renov:renov,ptsEst:ptsEst});
   var parts={roadmap:roadmap,frase:inmuebleFraseComprar(rEst,rk,igual,inm.pagoIgual>0,puente,{cuota:rLc,interes:rLint}),capacidad:inmuebleCapacidadHTML(inm,precio,[['Banco directo',rk.cuotaPrestamo],(puente>0&&rEst.mesesAhorro>0)?['Bausparvertrag · ahorro + puente'+(rL?' + banco':''),rEst.cuotaAhorro+puente/rEst.mesesAhorro+rLc]:['Bausparvertrag · ahorro'+(rL?' + banco':''),rEst.cuotaAhorro+rLc],['Bausparvertrag · préstamo'+(rL?' + banco':''),rEst.cuotaPrestamo+rLc]],rk.cuotaPrestamo),curva:curva,curvaSolo:curvaSolo,hitos:hitosCard,
-    cards:'<div class="inm-results">'+row(estTitle,rEst,false)+row(bancoTitle,rk,true)+'</div>',rEst:rEst,rk:rk,estCfg:estCfg,precio:precio,puente:puente,bsum:bsum,rL:rL,rLc:rLc};
+    cards:'<div class="inm-results">'+row(estTitle,rEst,false)+row(bancoTitle,rk,true)+'</div>'+((puente>0&&!rL&&rEst.mesesAhorro>0&&!rEst.noAmortiza)?inmuebleFlujoHTML(inm,bsum,rEst,puente,capitalAportado):''),rEst:rEst,rk:rk,estCfg:estCfg,precio:precio,puente:puente,bsum:bsum,rL:rL,rLc:rLc};
   return asParts?parts:(parts.frase+parts.roadmap+parts.capacidad+parts.curva+parts.cards);
 }
 
@@ -919,6 +919,32 @@ function inmuebleResultsHTML(precio,inm,asParts){
 // Lo demás (comparar con el banco, gráfico, tabla de aportaciones, datos del cliente, impuestos) está en secciones cerradas que el
 // asesor abre cuando las necesita. No cambia ningún cálculo: usa los mismos campos (aportacionInicial, pagoAhorro) y las mismas funciones.
 // Base del Bausparvertrag en la vista simple: el precio entero (el dinero propio entra como aportación) o solo lo que falta tras el dinero propio.
+// Comparación con los MISMOS pagos (para quien revisa los números): el banco recibe el mismo dinero al inicio y paga cada mes lo mismo que el
+// Bausparvertrag (ahorro + puente, luego la cuota del préstamo). Así los dos terminan a la vez y se ve cuánto interés paga cada uno y cuánta deuda
+// le queda al banco. Usa solo valores que ya muestra el cálculo; el tipo del banco es un supuesto del asesor, no una oferta.
+function inmuebleSimBancoFlujo(F,U,pagos,tipo){
+  var bal=Math.max(0,F-U), paid=U, inter=0, rm=(tipo||0)/1200;
+  for(var i=0;i<pagos.length&&bal>0.005;i++){ var it=bal*rm, pg=Math.min(pagos[i],bal+it); inter+=it; bal=bal+it-pg; paid+=pg; }
+  return {pagado:paid,intereses:inter,restante:Math.max(0,bal)};
+}
+function inmuebleFlujoBauspar(r,puente){
+  var mA=r.mesesAhorro||0, mP=r.mesesPrestamo||0, pagos=[], i, full=Math.floor(mP+1e-9), frac=mP-full;
+  for(i=0;i<mA;i++) pagos.push((r.cuotaAhorro||0)+puente/Math.max(1,mA));
+  for(i=0;i<full;i++) pagos.push(r.cuotaPrestamo||0);
+  if(frac>1e-6) pagos.push((r.cuotaPrestamo||0)*frac);
+  var inicio=r.aportacionInicial||0, total=inicio; pagos.forEach(function(x){ total+=x; });
+  return {inicio:inicio,pagos:pagos,total:total};
+}
+function inmuebleFlujoHTML(inm,F,r,puente,capitalAportado){
+  var fb=inmuebleFlujoBauspar(r,puente), base=(inm.banco.interesPrestamo>=0)?inm.banco.interesPrestamo:4, tipos=[base,base+1,base+2];
+  function pc(t){ return String(Math.round(t*100)/100).replace('.',','); }
+  var filas='<tr><td>Bausparvertrag</td><td>'+eur(capitalAportado+fb.inicio)+'</td><td>'+eur(fb.total)+'</td><td>'+eur(fb.total-F)+'</td><td>0 €</td></tr>';
+  tipos.forEach(function(t){ var b=inmuebleSimBancoFlujo(F,fb.inicio,fb.pagos,t); filas+='<tr><td>Banco al '+pc(t)+' %</td><td>'+eur(capitalAportado+fb.inicio)+'</td><td>'+eur(b.pagado)+'</td><td>'+eur(b.intereses)+'</td><td>'+eur(b.restante)+'</td></tr>'; });
+  return '<div class="inm-flujo"><h5>Mismo dinero al inicio y mismos pagos mensuales</h5>'+
+    '<p class="inm-eff-hint">Las dos tarjetas de arriba comparan plazos distintos (el Bausparvertrag termina antes, con cuotas más altas). Aquí el banco pone el mismo dinero al inicio y paga cada mes lo mismo que el Bausparvertrag, durante '+inmuebleAnios(fb.pagos.length)+'.</p>'+
+    '<table class="inm-flujo-tabla"><thead><tr><th></th><th>Pone al inicio</th><th>Paga en total</th><th>Intereses y comisiones</th><th>Deuda que queda al final</th></tr></thead><tbody>'+filas+'</tbody></table>'+
+    '<p class="inm-eff-hint">Tipo del banco: supuesto del asesor (se cambia en «Tipo de interés del banco»), no es una oferta. La fila del Bausparvertrag suma el puente y los costes de apertura; sus cifras salen del mismo cálculo que la tarjeta.</p></div>';
+}
 function inmuebleBaseResto(inm){ return inm.baseBauspar==='resto'; }
 function inmuebleFinBauspar(inm){ return inmuebleBaseResto(inm)?inmuebleFin(inm):inmuebleFin(Object.assign({},inm,{capitalPropio:0})); }
 function inmuebleOptSel(inm){ return (inm.estrategia==='b')?'b':'a'; }

@@ -1213,3 +1213,12 @@
 .inm-ritmo-btn small{font-size:13px}
 .inm-mr-det{margin-top:10px}.inm-mr-det>summary{cursor:pointer;color:var(--navy,#10243e);font-weight:600;padding:6px 0}
 @media(max-width:640px){.inm-datos2{grid-template-columns:1fr}}
+
+/* Comparación con los mismos pagos */
+.inm-flujo{margin-top:16px;padding:14px 16px;border:1px solid var(--line,#d9d4c7);border-radius:14px;background:#fff}
+.inm-flujo h5{margin:0 0 6px;font-size:16px}
+.inm-flujo-tabla{width:100%;border-collapse:collapse;margin:8px 0;font-size:14.5px}
+.inm-flujo-tabla th{font-weight:600;text-align:right;color:var(--muted,#6b6b6b);padding:6px 8px;border-bottom:1px solid var(--line,#d9d4c7)}
+.inm-flujo-tabla td{text-align:right;padding:7px 8px;border-bottom:1px solid #eee;font-variant-numeric:tabular-nums}
+.inm-flujo-tabla th:first-child,.inm-flujo-tabla td:first-child{text-align:left}
+.inm-flujo-tabla tbody tr:first-child td{font-weight:600;color:var(--navy,#10243e)}

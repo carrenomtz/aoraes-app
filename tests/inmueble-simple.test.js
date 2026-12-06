@@ -112,3 +112,21 @@ test('las pestañas del gráfico van en el orden Ahorro del Bauspar, Banco, Plaz
   const i=h.indexOf('>Ahorro del Bauspar<'), j=h.indexOf('>Banco<'), k=h.indexOf('>Plazo del Bauspar<');
   assert.ok(i>0&&i<j&&j<k,'orden de pestañas '+[i,j,k]);
 });
+
+test('comparación con los mismos pagos: el Bausparvertrag cuadra con la tarjeta, el banco parte del 4 % y el dinero en mano incluye la aportación inicial', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,capitalPropio:132000,inicio:'2026-12'}};
+  assert.strictEqual(vm.runInContext('normalizeInmueble(rec).banco.interesPrestamo',c),4,'el banco parte del 4 %');
+  vm.runInContext('(function(){var inm=normalizeInmueble(rec); inm.baseBauspar="resto"; var bs=inmuebleFinBauspar(inm); Object.assign(inm.a,{pagoAhorro:0,aportacionInicial:Math.round(bs*0.4),interesPuente:INM_TARIFA_BAUSPAR.puente}); inm.estrategia="a";})()',c);
+  const o=JSON.parse(vm.runInContext(`(function(){var inm=normalizeInmueble(rec),bs=inmuebleFinBauspar(inm),r=calcInmuebleOption(bs,inm.a),pu=inmuebleCostePuente(bs,inm.a.interesPuente,r.mesesAhorro),fb=inmuebleFlujoBauspar(r,pu);
+    var cardInt=r.costeTotal-bs+pu, b4=inmuebleSimBancoFlujo(bs,fb.inicio,fb.pagos,4), b5=inmuebleSimBancoFlujo(bs,fb.inicio,fb.pagos,5), b6=inmuebleSimBancoFlujo(bs,fb.inicio,fb.pagos,6);
+    return JSON.stringify({bs:bs,total:fb.total,cardInt:cardInt,ini:fb.inicio,i4:b4.intereses,i5:b5.intereses,i6:b6.intereses,d4:b4.restante,d5:b5.restante,d6:b6.restante,p4:b4.pagado});})()`,c));
+  assert.ok(Math.abs(o.total-(o.bs+o.cardInt))<1, 'el flujo suma lo mismo que bsum + intereses de la tarjeta: '+o.total+' vs '+(o.bs+o.cardInt));
+  assert.ok(o.i4<o.i5&&o.i5<o.i6 && o.d4<=o.d5&&o.d5<=o.d6, 'a más tipo, más intereses y más deuda pendiente');
+  assert.ok(o.p4<=o.total+1, 'con tipo 4 % el banco no paga más que el Bausparvertrag en el mismo flujo');
+  const h=vm.runInContext('inmuebleResultadoCompraHTML(normalizeInmueble(rec),true)',c);
+  assert.ok(h.indexOf('Mismo dinero al inicio y mismos pagos mensuales')>0 && h.indexOf('Banco al 4 %')>0 && h.indexOf('Banco al 5 %')>0 && h.indexOf('Banco al 6 %')>0);
+  assert.ok(h.indexOf('supuesto del asesor')>0, 'el tipo del banco se declara como supuesto');
+  const cap=132000, esperado=Math.round(cap+o.ini).toLocaleString('de-DE')+' €';
+  assert.ok(h.indexOf('capital propio + aportación inicial')>0 && h.indexOf('<b>'+esperado+'</b>')>0, 'dinero en mano al firmar '+esperado);
+  assert.ok(h.indexOf('solo la fase de préstamo del Bausparvertrag')>0, 'el 2,10 % se aclara');
+});

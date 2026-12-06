@@ -320,10 +320,10 @@ function defaultInmueble(){
     // en vez de un ‰ fijo que da un plazo distinto según el escenario.
     a:{pct:40,anios:3.6,interesAhorro:0.05,interesPrestamo:1.75,plazoPrestamo:10,comision:1.6},
     b:{pct:50,anios:5,interesAhorro:0.05,interesPrestamo:0.95,plazoPrestamo:10,comision:1.6},
-    banco:{pct:0,anios:0,interesAhorro:0,interesPrestamo:3.5,tilgungInicial:2,comision:0,zinsbindung:10},
+    banco:{pct:0,anios:0,interesAhorro:0,interesPrestamo:4,tilgungInicial:2,comision:0,zinsbindung:10},
     refi:{
       importeOriginal:200000,interesOriginal:3.0,plazoOriginal:25,fechaInicio:isoDateYearsAgo(5),fechaRefi:isoDateYearsAgo(-5),compraNueva:false,
-      banco:{interesPrestamo:3.5,tilgungInicial:2,comision:0,zinsbindung:10},
+      banco:{interesPrestamo:4,tilgungInicial:2,comision:0,zinsbindung:10},
       a:{pct:40,interesAhorro:0.05,interesPrestamo:1.75,plazoPrestamo:10,comision:1.6},
       b:{pct:50,interesAhorro:0.05,interesPrestamo:0.95,plazoPrestamo:10,comision:1.6}
     }

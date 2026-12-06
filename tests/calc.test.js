@@ -420,7 +420,7 @@ test('normalizeInmueble repone al límite los valores guardados fuera de rango y
 test('con valores válidos normalizeInmueble no cambia nada', () => {
   const inm = engine.normalizeInmueble({ inmueble: null }), j = JSON.stringify(inm);
   assert.strictEqual(JSON.stringify(engine.normalizeInmueble({ inmueble: JSON.parse(j) })), j);
-  assert.strictEqual(inm.banco.interesPrestamo, 3.5);
+  assert.strictEqual(inm.banco.interesPrestamo, 4);
 });
 // Traducciones: el traductor de la app sustituye cada número del texto por {n} antes de buscar la clave, así que una clave con un
 // dígito escrito ("(0 = calculado)") nunca casa y el texto se queda en español. Esta prueba lo impide.
@@ -516,7 +516,7 @@ test('los campos huérfanos de los escenarios quitados se limpian', () => {
   const inm = engine.normalizeInmueble({ inmueble: d });
   const mal = k => /^(numEscenarios|tipoPost\d*|nombrePost\d*|pagoPost)$/.test(k);
   [inm, inm.banco, inm.refi, inm.refi.banco].forEach(o => assert.deepStrictEqual(Object.keys(o).filter(mal), [], 'quedan campos huérfanos'));
-  assert.strictEqual(inm.banco.interesPrestamo, 3.5);
+  assert.strictEqual(inm.banco.interesPrestamo, 4);
 });
 
 console.log('Refinanciar');
