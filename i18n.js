@@ -50,7 +50,7 @@ var SHELL_I18N_TABLE={
   'Precio de compra':['Purchase price','Kaufpreis'], 'Notaría + registro + otros':['Notary + registry + other','Notar + Grundbuch + sonstige'],
   'Opciones avanzadas':['Advanced options','Erweiterte Optionen'], 'Deuda pendiente al terminar el tipo fijo':['Debt left when the fixed rate ends','Restschuld zum Ende der Zinsbindung'],
   'AORAES · Herramientas del asesor':['AORAES · Advisor Tools','AORAES · Berater-Tools'], 'Departamento Español':['Spanish Department','Spanische Abteilung'], 'Inicio':['Home','Start'],
-  'Análisis & CRM':['Analysis & CRM','Analyse & CRM'], 'Comparador de jubilación':['Retirement Comparator','Renten-Vergleich'], 'Preguntas médicas':['Medical Questions','Gesundheitsfragen'],
+  'Análisis & CRM':['Analysis & CRM','Analyse & CRM'], 'Comparador de jubilación':['Retirement Comparator','Renten-Vergleich'], 'Preguntas médicas':['Medical Questions','Gesundheitsfragen'], 'Mi plan de dos cuentas':['My two-account plan','Mein Zwei-Konten-Plan'],
   'Asesores':['Advisors','Berater'], 'Idioma':['Language','Sprache'], 'Español':['Spanish','Spanisch'], 'English':['English','Englisch'], 'Deutsch':['German','Deutsch'],
   '← Volver a la cartera':['← Back to portfolio','← Zurück zur Kartei'], 'Plan de jubilación guardado':['Saved retirement plan','Gespeicherter Altersvorsorgeplan'],
   'Producto':['Product','Produkt'], 'Aportación':['Contribution','Beitrag'], 'Capital estimado al jubilarte':['Estimated capital at retirement','Geschätztes Kapital bei Renteneintritt'],

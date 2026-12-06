@@ -352,7 +352,7 @@ details.det>summary{cursor:pointer;padding:.6rem 0;color:var(--gold-deep);font-w
   }
   document.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('[data-lang]');
-    if(b){ LANG=b.getAttribute('data-lang'); try{localStorage.setItem('aoraes_lang',LANG);}catch(x){} todo(); return; }
+    if(b){ window.applyLang(b.getAttribute('data-lang')); return; }
     if(e.target.id==='add'){ V.facturas.push({nombre:'',importe:'',reservado:'',restantes:''}); $('facturas').innerHTML=facturasHTML(); pintar(); return; }
     var d=e.target.closest&&e.target.closest('[data-del]');
     if(d){ V.facturas.splice(parseInt(d.getAttribute('data-del'),10),1); if(!V.facturas.length) V.facturas.push({nombre:'',importe:'',reservado:'',restantes:''}); $('facturas').innerHTML=facturasHTML(); pintar(); }
@@ -370,6 +370,8 @@ details.det>summary{cursor:pointer;padding:.6rem 0;color:var(--gold-deep);font-w
     if(i!=null){ V.facturas[parseInt(i,10)][el.getAttribute('data-fk')]=el.value; pintar(); }
   }
   $('form').addEventListener('input',cambio); $('form').addEventListener('change',cambio);
+  // El inicio (index.html) llama a window.applyLang(idioma) en cada módulo cuando el asesor cambia de idioma; los datos escritos se conservan.
+  window.applyLang=function(l){ LANG=(l==='de'||l==='en')?l:'es'; try{localStorage.setItem('aoraes_lang',LANG);}catch(x){} todo(); };
   todo();
 })();
 </script>

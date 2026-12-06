@@ -22,6 +22,7 @@ function pagina(lang) {
   vm.runInContext(motor, ctx); vm.runInContext(inline, ctx);
   const nodo = (attrs) => Object.assign({ type: 'text', getAttribute: (k) => (k in attrs ? String(attrs[k]) : null) }, attrs.__extra || {});
   return {
+    applyLang: (l) => ctx.applyLang(l),
     res: () => el('res').innerHTML, form: () => el('form').innerHTML, extra: () => el('extra-res').innerHTML,
     ext(k, v) { const t = nodo({ 'data-e': k }); t.value = v; (listeners['form:input'] || []).forEach((f) => f({ target: t })); },
     campo(k, v) { const t = nodo({ 'data-f': k }); t.value = v; (listeners['form:input'] || []).forEach((f) => f({ target: t })); },
@@ -148,6 +149,29 @@ test('T09: la tarjeta se ve en alemán e inglés y sigue ahí al cambiar de idio
 test('T09: si el consumo mensual aún no se conoce, la nota no inventa una transferencia', () => {
   const p = pagina('es'); BONUS.forEach(([k, v]) => p.ext(k, v)); const t = plano(p.extra());
   assert.ok(!/Transferencia mensual actual/.test(t)); assert.ok(/no cambia la transferencia mensual a la cuenta B/.test(t));
+});
+
+console.log('\nEnlace desde el inicio (index.html)');
+const indice = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'), traducciones = fs.readFileSync(path.join(RAIZ, 'i18n.js'), 'utf8');
+test('el menú «Herramientas» tiene la entrada y el inicio sabe abrir la página, resaltar «Herramientas» y titular el marco', () => {
+  assert.ok(/<button type="button" data-go="doscuentas">Mi plan de dos cuentas<\/button>/.test(indice), 'entrada del menú');
+  assert.ok(/doscuentas:\{url:'\.\/dos-cuentas\.html',el:null,ready:false\}/.test(indice), 'MOD');
+  assert.ok(/SWITCH_MORE_VIEWS=\[[^\]]*'doscuentas'[^\]]*\]/.test(indice), 'resalte de Herramientas');
+  assert.ok(/view==='doscuentas'\?'Mi plan de dos cuentas'/.test(indice), 'título del marco');
+});
+test('el script principal del inicio sigue siendo JavaScript válido tras el cambio', () => {
+  const m = indice.match(/<script>([\s\S]*?)<\/script>/g).map((x) => x.replace(/^<script>|<\/script>$/g, ''));
+  m.forEach((c) => { assert.doesNotThrow(() => new vm.Script(c)); });
+});
+test('la entrada del menú se traduce al inglés y al alemán en el diccionario del inicio', () => {
+  const d = new Function(traducciones + ';return {EN:SHELL_I18N_EN,DE:SHELL_I18N_DE};')();
+  assert.strictEqual(d.EN['Mi plan de dos cuentas'], 'My two-account plan'); assert.strictEqual(d.DE['Mi plan de dos cuentas'], 'Mein Zwei-Konten-Plan');
+});
+test('el inicio cambia el idioma llamando a window.applyLang: la página lo expone, conserva los datos y no acepta idiomas raros', () => {
+  const p = conDatos(pagina('es')); BONUS.forEach(([k, v]) => p.ext(k, v));
+  assert.strictEqual(typeof p.applyLang, 'function'); p.applyLang('de');
+  assert.ok(/Auf das Konsumkonto überweisen/.test(plano(p.res()))); assert.ok(/Die Aufteilung ergibt genau/.test(plano(p.extra()))); assert.ok(/900 €/.test(plano(p.res())));
+  p.applyLang('fr'); assert.ok(/Transferir a la cuenta de consumo/.test(plano(p.res())), 'un idioma no previsto vuelve a español');
 });
 
 console.log('\n' + passed + ' correctas, ' + failed + ' fallidas'); process.exit(failed ? 1 : 0);

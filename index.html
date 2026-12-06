@@ -142,6 +142,7 @@
             <button type="button" data-go="vsp">Seguros patrimoniales</button>
             <button type="button" data-go="medico">Preguntas médicas</button>
             <button type="button" data-go="necesidades">Calculadoras de necesidad</button>
+            <button type="button" data-go="doscuentas">Mi plan de dos cuentas</button>
             <button type="button" data-go="centro">Centro del asesor</button>
             <button type="button" id="nav-inmueble">Proyecto inmobiliario</button>
             <button type="button" id="nav-afa">Amortización (AfA)</button>
@@ -387,7 +388,7 @@
        preguntas-medicas.html cuando corran embebidos) puedan guardar/leer sin conocer Firebase
        directamente. El apiKey de este bloque NO es secreto — Firebase lo diseña para vivir en
        el cliente; la seguridad real la dan las reglas de Firestore (solo cada usuario ve lo suyo). -->
-  <script src="./i18n.js?v=17d8565c"></script>
+  <script src="./i18n.js?v=e313e126"></script>
 <script src="./util.js?v=3e8fcffb"></script>
 <script src="./leads.js?v=28d53483"></script>
 <script src="./calc.js?v=77fc4462"></script>
@@ -1589,7 +1590,7 @@
       }catch(e){ return false; }
     }
 
-    var MOD={ analisis:{url:'./analisis.html',el:null,ready:false}, jubilacion:{url:'./jubilacion.html',el:null,ready:false}, ninos:{url:'./plan-futuro.html',el:null,ready:false}, vsp:{url:'./vsp.html',el:null,ready:false}, medico:{url:'./preguntas-medicas.html',el:null,ready:false}, estudio:{url:'./estudio/index.html',el:null,ready:false}, necesidades:{url:'./necesidades.html',el:null,ready:false} };
+    var MOD={ analisis:{url:'./analisis.html',el:null,ready:false}, jubilacion:{url:'./jubilacion.html',el:null,ready:false}, ninos:{url:'./plan-futuro.html',el:null,ready:false}, vsp:{url:'./vsp.html',el:null,ready:false}, medico:{url:'./preguntas-medicas.html',el:null,ready:false}, estudio:{url:'./estudio/index.html',el:null,ready:false}, necesidades:{url:'./necesidades.html',el:null,ready:false}, doscuentas:{url:'./dos-cuentas.html',el:null,ready:false} };
     var home=document.getElementById('home'), wsScreen=document.getElementById('workspace'), frames=document.getElementById('frames'), asesoresScr=document.getElementById('asesores'), contactosScr=document.getElementById('contactos'), centroScr=document.getElementById('centro');
     var stage=document.getElementById('frame-stage'), sw=document.getElementById('switch'), banner=document.getElementById('bridge-banner');
     var insEl=document.getElementById('cock-insights'), listEl=document.getElementById('cock-list');
@@ -1597,7 +1598,7 @@
     var acChip=document.getElementById('active-chip'), acName=document.getElementById('ac-name');
     var lastSigByView={}, pendingApplyByView={}, pendingOpen=null, pendingSummary=null, wsId=null, wsStep='diagnostico', wsRec=null, cockQuickFilter=null;
 
-    var SWITCH_MORE_VIEWS=['analisis','jubilacion','ninos','vsp','medico','centro','necesidades'];
+    var SWITCH_MORE_VIEWS=['analisis','jubilacion','ninos','vsp','medico','centro','necesidades','doscuentas'];
     function setActiveTab(view){
       var b=sw.querySelectorAll('button'); for(var i=0;i<b.length;i++)b[i].classList.toggle('active',b[i].getAttribute('data-go')===view);
       // "Proyecto inmobiliario" no viaja por data-go/show() (abre el workspace directo vía
@@ -1614,7 +1615,7 @@
     function ensureFrame(view){
       if(MOD[view].el) return MOD[view].el;
       var f=document.createElement('iframe'); f.src=MOD[view].url;
-      f.title=(view==='analisis')?'Análisis financiero y CRM':(view==='jubilacion'?'Comparador de jubilación':(view==='ninos'?'Plan Futuro':(view==='vsp'?'Seguros patrimoniales':(view==='estudio'?'Estudio de examen':(view==='necesidades'?'Calculadoras de necesidad':'Preguntas médicas')))));
+      f.title=(view==='analisis')?'Análisis financiero y CRM':(view==='jubilacion'?'Comparador de jubilación':(view==='ninos'?'Plan Futuro':(view==='vsp'?'Seguros patrimoniales':(view==='estudio'?'Estudio de examen':(view==='necesidades'?'Calculadoras de necesidad':(view==='doscuentas'?'Mi plan de dos cuentas':'Preguntas médicas'))))));
       f.addEventListener('load',function(){
         MOD[view].ready=true;
         if(view==='analisis'){ if(pendingOpen){ var o=pendingOpen; pendingOpen=null; try{o();}catch(e){} } if(pendingSummary){ var s=pendingSummary; pendingSummary=null; try{s();}catch(e){} } }
