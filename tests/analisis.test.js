@@ -61,12 +61,12 @@ test('Zugangsfaktor (§77 SGB VI): 1 en la fecha ordinaria; −0,3 % por mes de 
 
 // ---------- Análisis: Riester ----------
 const cfg = { campos: {}, hijos: [] };
-const ctxR = { Math, parseFloat, parseInt, String, Object, Array, AORAES_IMPUESTO: IMP,
+const ctxR = { Math, parseFloat, parseInt, String, Object, Array, AORAES_IMPUESTO: IMP, AORAES_RIESTER: require('../riester.js'),
   document: { querySelector: (sel) => { const m = /data-(gross|pers|sit)="([^"]+)"/.exec(sel); if (!m) return null; const v = cfg.campos[m[1] + ':' + m[2]]; return v === undefined ? null : (typeof v === 'boolean' ? { checked: v } : { value: String(v) }); } },
   getChildrenData: () => cfg.hijos };
 vm.createContext(ctxR);
 vm.runInContext('function grossFieldRawTop(key){ var el=document.querySelector(\'[data-gross="\'+key+\'"]\'); return (el && String(el.value).trim()!==\'\') ? parseFloat(el.value) : null; }\n'
-  + tramo(A, 'var RIESTER_GRUNDZULAGE=175', '  function recalcS5(){') + '\nthis.zulageMes=riesterZulageMonthly; this.ahorroRiester=riesterTaxSaving; this.K={G:RIESTER_GRUNDZULAGE,KN:RIESTER_KINDERZULAGE_NEW,KO:RIESTER_KINDERZULAGE_OLD,S:RIESTER_SOCKELBETRAG,H:RIESTER_HOECHSTBETRAG};', ctxR);
+  + tramo(A, 'var RIESTER_GRUNDZULAGE=', '  function recalcS5(){') + '\nthis.zulageMes=riesterZulageMonthly; this.ahorroRiester=riesterTaxSaving; this.K={G:RIESTER_GRUNDZULAGE,KN:RIESTER_KINDERZULAGE_NEW,KO:RIESTER_KINDERZULAGE_OLD,S:RIESTER_SOCKELBETRAG,H:RIESTER_HOECHSTBETRAG};', ctxR);
 const reset = () => { cfg.campos = {}; cfg.hijos = []; };
 
 console.log('\nAnálisis · Riester (Zulage y ahorro fiscal)');

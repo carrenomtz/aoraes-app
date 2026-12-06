@@ -200,10 +200,12 @@ test('RET-003 (hallazgo): «garantizada» = capital proyectado al rendimiento el
   has(jub,/rMoG=gR\*\(Pr\.rf\/10000\),pMoG=gP\*\(Pp\.rf\/10000\)/); has(jub,/rMoGs=rMoG\*\(Pr\.surplus\|\|1\)/);
   has(jub,/Renta estimada de por vida<br>\(parte garantizada según contrato\)/); assert.ok(!/Renta garantizada<br>de por vida/.test(jub));
 });
-test('RET-009 (L, hallazgo): Riester — Kinderzulage 300 € para todos los hijos (sin 185 €) y sin titular en jubilacion.html; analisis.html la asigna siempre a la Persona A',()=>{
-  has(jub,/const RIESTER=\{grundzulage:175,kinderzulage:300,sockelbetrag:60,mindesteigenbeitragPct:0\.04,hoechstbetrag:2100\};/);
-  has(jub,/const zulageBase=RIESTER\.grundzulage\+kids\*RIESTER\.kinderzulage;/);
-  has(ana,/RIESTER_KINDERZULAGE_OLD=185/);
+test('RET-009 (resuelto): Riester — Kinderzulage 300 € / 185 € según el año de nacimiento en jubilacion.html y analisis.html, con una sola copia de las cifras en riester.js',()=>{
+  const R=require('../riester.js').antiguo;
+  assert.strictEqual(R.kinderzulageNueva,300); assert.strictEqual(R.kinderzulageAntigua,185); assert.strictEqual(R.corteNacimiento,2008);
+  has(jub,/const zulageBase=RIESTER\.grundzulage\+\(kids-kidsOld\)\*RIESTER\.kinderzulage\+kidsOld\*RIESTER\.kinderzulageAntigua;/);
+  has(jub,/AORAES_RIESTER\.antiguo\.grundzulage/); has(ana,/RIESTER_KINDERZULAGE_OLD=AORAES_RIESTER\.antiguo\.kinderzulageAntigua/);
+  assert.ok(!/RIESTER_GRUNDZULAGE=175|grundzulage:175/.test(jub+ana),'las cifras ya no se repiten en las páginas');
 });
 test('RET-010 (L, hallazgo): bAV +15 % de Zuschuss como constante universal (solo en analisis.html)',()=>{
   has(ana,/var BAV_EMPLOYER_MATCH=0\.15;/); assert.ok(!/BAV_EMPLOYER_MATCH|1\.15\b/.test(jub.replace(/line-height:1\.15|letter-spacing|padding:1\.15rem|[0-9]\.15rem/g,'')));

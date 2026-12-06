@@ -6,7 +6,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'jubilacion.html'), 'utf
 const ini = html.indexOf('function grenzsteuersatz(gross){'), fin = html.indexOf('let chart=null;');
 assert(ini > 0 && fin > ini, 'no se encuentra el motor en jubilacion.html');
 const codigo = html.slice(ini, fin).replace('new Date().getFullYear()', '2026');
-const ctx = { Math, Intl, Set, document: { getElementById: () => ({}) }, AORAES_IMPUESTO: require('../impuesto.js') }; vm.createContext(ctx);   // la tarifa vive en impuesto.js, compartida con Análisis
+const ctx = { Math, Intl, Set, document: { getElementById: () => ({}) }, AORAES_IMPUESTO: require('../impuesto.js'), AORAES_RIESTER: require('../riester.js') }; vm.createContext(ctx);   // la tarifa vive en impuesto.js, compartida con Análisis
 vm.runInContext(codigo + '\nthis.S=S; this.INSURERS=INSURERS; this.grenzsteuersatz=grenzsteuersatz; this.calc=calc; this.calcRiester=calcRiester; this.calcGeneric=calcGeneric; this.fvGeneric=fvGeneric; this.fvIns=fvIns; this.fvETF=fvETF; this.fvETFdetailed=fvETFdetailed; this.calcETFonly=calcETFonly; this.ertragsanteil=ertragsanteil; this.besteuerungsanteilForYear=besteuerungsanteilForYear; this.BASISRENTE_LIMIT=BASISRENTE_LIMIT; this.RIESTER=RIESTER; this.effectiveTaxRate=effectiveTaxRate; this.cuotaEStG=cuotaEStG; this.ahorroFiscalAnual=ahorroFiscalAnual;', ctx);
 let passed = 0, failed = 0;
 function test(name, fn) { try { fn(); passed++; console.log('  ok   ' + name); } catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + e.message); } }
@@ -82,6 +82,13 @@ test('con hijos: la Zulage sube 300 € por hijo y baja el mínimo propio; con s
   base(); ctx.S.riesterKids = 2; let r = ctx.calcRiester(); near(r.zulageBase, 775, 1e-9); near(r.mindesteigenbeitrag, 2100 - 775, 1e-9);
   base(); ctx.S.salary = 20000; r = ctx.calcRiester(); near(r.mindesteigenbeitrag, 800 - 175, 1e-9);
   base(); ctx.S.salary = 1000; r = ctx.calcRiester(); near(r.mindesteigenbeitrag, 60, 1e-9);
+});
+test('hijos nacidos antes de 2008 cobran 185 € de Kinderzulage y no 300 €; el resto sigue en 300 € y nunca puede haber más «antiguos» que hijos', () => {
+  base(); ctx.S.riesterKids = 2; ctx.S.riesterKidsOld = 1; let r = ctx.calcRiester(); near(r.zulageBase, 175 + 300 + 185, 1e-9); assert.strictEqual(r.kidsOld, 1);
+  near(r.mindesteigenbeitrag, 2100 - 660, 1e-9);
+  base(); ctx.S.riesterKids = 1; ctx.S.riesterKidsOld = 3; r = ctx.calcRiester(); assert.strictEqual(r.kidsOld, 1); near(r.zulageBase, 175 + 185, 1e-9);
+  base(); ctx.S.riesterKids = 2; ctx.S.riesterKidsOld = 0; r = ctx.calcRiester(); near(r.zulageBase, 775, 1e-9);   // sin «antiguos» el cálculo no cambia
+  delete ctx.S.riesterKidsOld;
 });
 test('aportar menos que el mínimo recorta la Zulage proporcionalmente; aportar más de lo útil no aumenta el fomento y se avisa de lo desperdiciado', () => {
   base(); ctx.S.riesterMonthly = 80; let r = ctx.calcRiester(); near(r.metRatio, 960 / 1925, 1e-9); near(r.zulage, 175 * 960 / 1925, 1e-9);
