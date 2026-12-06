@@ -734,16 +734,16 @@ function inmuebleMomentosHTML(P){
     m1=mom(1,'puente','🔑','Hoy compras tu vivienda',
       '<p>Una financiación inicial te da el dinero para la compra.</p>'+
       '<p class="inm-mom-aviso">Sujeto a aprobación del crédito y garantías.</p>'+
-      '<p><span>Precio:</span> <b>'+eur(precio)+'</b>'+(r.aportacionInicial>0?' <span>· Aportación inicial:</span> <b>'+eur(r.aportacionInicial)+'</b>':'')+'</p>'+
+      '<p><span>'+(P.vivienda>precio?'Crédito que se pide:':'Precio:')+'</span> <b>'+eur(precio)+'</b>'+(P.vivienda>precio?' <span>(la vivienda cuesta '+eur(P.vivienda)+')</span>':'')+(r.aportacionInicial>0?' <span>· Aportación inicial:</span> <b>'+eur(r.aportacionInicial)+'</b>':'')+'</p>'+
       (P.comisionEur>0?'<p><span>Costes de apertura del contrato:</span> <b>'+eur(P.comisionEur)+'</b> <span>(se pagan hoy)</span></p>':''));
     m2=mom(2,'puente','🐷','Mientras vives en ella, construyes tu ahorro',
-      band('puente','Intereses del puente',eur(puMes)+'/mes')+
+      band('puente','Intereses de la financiación inicial',eur(puMes)+'/mes')+
       (conAhorro
         ? band('ahorro','Ahorro en tu Bauspar',eur(cA)+'/mes')+'<div class="inm-mom-total"><span>Total al mes</span> <b>'+eur(cA+puMes)+'/mes</b></div>'
         : '<p>Solo intereses: aquí no ahorras cada mes.</p>')+
       '<p><span>Durante</span> <b>'+inmuebleAnios(r.mesesAhorro)+'</b>.</p>');
     m3=mom(3,'prestamo','★','Tu contrato llega a la asignación',
-      '<p>Cuando se cumplen las condiciones, el Bauspar sustituye al puente.</p>'+
+      '<p>Cuando el Bauspar te concede el préstamo, ese préstamo paga la financiación inicial.</p>'+
       '<p><span>Fecha estimada:</span> <b>'+inmuebleMesAnio(r.mesesAhorro)+'</b></p>'+
       '<p class="inm-mom-aviso">Fecha estimada. La asignación no está garantizada.</p>');
     m4=mom(4,'prestamo','📉','Pagas tu préstamo hasta terminar',prestamo+pagada);
@@ -945,6 +945,7 @@ function inmuebleResultadoSimpleHTML(inm){
   if(!inm.curvaModo) inm.curvaModo='bauspar';   // el gráfico empieza siempre por el Bausparvertrag sin banco
   var fin=inmuebleFin(inm), P=inmuebleResultsHTML(fin,inm,true), o=inmuebleOptSel(inm), cfg=inm[o];
   var r=P.rEst, bs=fin, T=INM_TARIFA_BAUSPAR;
+  P.vivienda=inm.precio||0;
   P.comisionEur=(bs>0)?((cfg.comision>=0?cfg.comision:T.comision)/100*bs):0;
   P.ahorroMes=Math.max(0,cfg.pagoAhorro||0);   // lo que el cliente decide ahorrar al mes (la comisión se paga el primer día)
   var momentos=inmuebleMomentosHTML(P);
@@ -956,9 +957,12 @@ function inmuebleResultadoSimpleHTML(inm){
       '<div><span>Hasta el crédito</span><b>'+inmuebleAnios(r.mesesAhorro)+'</b><small>'+eur(mes)+' al mes</small></div>'+
       '<div><span>Después</span><b>'+eur(r.cuotaPrestamo||0)+'/mes</b><small>durante '+inmuebleAnios(r.mesesPrestamo||0)+'</small></div></div>';
   }
-  var cmp=inmuebleFraseResultadoHTML()+P.frase;
+  var difC=r?Math.max(0,(r.cuotaAhorro||0)-(P.ahorroMes||0)):0;
+  var cmp=(difC>=1?'<p class="inm-eff-note"><span>En esta comparación la comisión de apertura se reparte dentro de la cuota de ahorro (+'+eur(difC)+' al mes); en el camino de arriba se paga el primer día. Por eso las cuotas no coinciden.</span></p>':'')+inmuebleFraseResultadoHTML()+P.frase;
+  var primer=(r?(r.aportacionInicial||0):0)+P.comisionEur, liq=(inm.flujo&&inm.flujo.liquido)||0, usado=primer+(inm.capitalPropio||0);
+  var aviso=(liq>0&&usado>liq+0.5)?'<p class="inm-ritmo-aviso"><span>El primer día ('+eur(primer)+') más el dinero propio ya usado ('+eur(inm.capitalPropio||0)+') suman '+eur(usado)+', más que el ahorro líquido del análisis ('+eur(liq)+'). Reduce la aportación o el dinero propio.</span></p>':'';
   function sec(titulo,cuerpo,nota){ return '<details class="inm-sec"><summary>'+titulo+(nota?' <small>'+nota+'</small>':'')+'</summary><div class="inm-sec-body">'+cuerpo+'</div></details>'; }
-  return inmuebleFinLine(inm)+cifras+(momentos||'<p class="inm-eff-note"><span>Completa el precio y el ritmo para ver el camino del crédito.</span></p>')+
+  return inmuebleFinLine(inm)+aviso+cifras+(momentos||'<p class="inm-eff-note"><span>Completa el precio y el ritmo para ver el camino del crédito.</span></p>')+
     '<div class="inm-secs">'+
       sec('Comparar con el banco',cmp+P.cards,'tipo de interés y hipoteca directa')+
       sec('Otras formas de aportar',inmuebleCasosAporteHTML(o,cfg,fin,inm.banco.interesPrestamo),'tabla comparativa')+

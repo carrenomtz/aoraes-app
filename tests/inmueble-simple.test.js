@@ -48,3 +48,13 @@ test('sin fondo de ahorro: la nota avisa cuando el líquido no cubre 3 meses de 
   const g=vm.runInContext('inmuebleReservaNota({flujo:{liquido:30000,gastosTotales:2500}})',c);
   assert.ok(g.indexOf('3 meses')>0 && g.indexOf('Sin fondo')<0);
 });
+
+test('el primer paso dice «Crédito que se pide» (no «Precio») y se avisa si el primer día no cabe en el ahorro líquido', ()=>{
+  const c=cargar(); c.rec={data:{fields:{'sit:ahorroLiquido':'150000','inc:salarioNeto_A':'4000','exp:vida':'3000'}},inmueble:{precio:200000,capitalPropio:132000,desdeCliente:{capital:132000}}};
+  vm.runInContext('_inmAdv=false; (function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFin(inm))); inm.estrategia="a";})()',c);
+  const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
+  assert.ok(h.indexOf('Crédito que se pide:')>0 && h.indexOf('la vivienda cuesta')>0);
+  assert.ok(h.indexOf('más que el ahorro líquido del análisis')>0, 'aviso de disponibilidad');
+  c.rec.data.fields['sit:ahorroLiquido']='400000';
+  assert.ok(vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c).indexOf('más que el ahorro líquido')<0);
+});
