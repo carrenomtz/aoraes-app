@@ -926,13 +926,19 @@ function inmuebleReservaNota(inm){
   if(liq<3*g) return '<p class="inm-ritmo-aviso"><span>Sin fondo de ahorro: el ahorro líquido ('+eur(liq)+') no cubre ni tres meses de gastos ('+eur(3*g)+'). Conviene crear primero esa reserva.</span></p>';
   return '<p class="inm-eff-note"><span>Del análisis: ahorro líquido '+eur(liq)+' menos 6 meses de gastos ('+eur(6*g)+'). Con solo 3 meses de reserva podría poner '+eur(c3)+' en lugar de '+eur(c6)+'.</span></p>';
 }
+// Dinero total que sale del bolsillo hasta que llega el crédito para un caso: primer día (aportación + comisión) + intereses de la
+// financiación inicial + ahorro mensual × meses de espera. Mismos supuestos que la tabla de aportaciones.
+function inmuebleTotalEspera(bs,cfg,p){
+  var r=calcInmuebleOption(bs,Object.assign({},cfg,p)), m=r.mesesAhorro||0, com=(cfg.comision>=0?cfg.comision:INM_TARIFA_BAUSPAR.comision)/100*bs;
+  return p.aportacionInicial+com+inmuebleCostePuente(bs,p.interesPuente||0,m)+(p.pagoAhorro||0)*m;
+}
 function inmuebleRitmoHTML(inm){
   var o=inmuebleOptSel(inm), cfg=inm[o], bs=inmuebleFinBauspar(inm), T=INM_TARIFA_BAUSPAR, resto=inmuebleBaseResto(inm);
   if(!(bs>0)) return '<div class="inm-ritmo"><span class="inm-escenarios-tit">Ritmo del Bausparvertrag</span><p class="inm-eff-note"><span>Con el dinero propio indicado no hay nada que financiar.</span></p></div>';
   var tope=Math.round(bs*(cfg.pct>=0?cfg.pct:T.pct)/100), com=(cfg.comision>=0?cfg.comision:T.comision)/100*bs;
   var botones=INM_CASOS_APORTE.map(function(c){
     var p=inmuebleCasoAporte(c.k,bs), act=(Math.round(cfg.aportacionInicial||0)===p.aportacionInicial&&Math.round(cfg.pagoAhorro||0)===p.pagoAhorro);
-    return '<button type="button" class="inm-ritmo-btn'+(act?' on':'')+'" data-inm-caso="'+c.k+'" data-inm-cardopt="'+o+'" data-inm-bsum="'+bs+'" aria-pressed="'+(act?'true':'false')+'"><b>'+c.t+'</b><span>'+eur(p.aportacionInicial)+'</span></button>';
+    return '<button type="button" class="inm-ritmo-btn'+(act?' on':'')+'" data-inm-caso="'+c.k+'" data-inm-cardopt="'+o+'" data-inm-bsum="'+bs+'" aria-pressed="'+(act?'true':'false')+'"><b>'+c.t+'</b><span>'+eur(p.aportacionInicial)+'</span><small>pone en total hasta el crédito: '+eur(inmuebleTotalEspera(bs,cfg,p))+'</small></button>';
   }).join('');
   return '<div class="inm-ritmo"><span class="inm-escenarios-tit">¿Cuánto aporta de golpe?</span>'+
     '<div class="inm-f"><span>¿Qué importe cubre el Bausparvertrag?</span><div class="inm-quick">'+
@@ -960,7 +966,7 @@ function inmuebleResultadoSimpleHTML(inm){
     var hoy=(P.puente>0), mes=P.ahorroMes+(hoy?P.puente/r.mesesAhorro:0);
     cifras='<div class="inm-claves">'+
       '<div><span>Primer día</span><b>'+eur((r.aportacionInicial||0)+P.comisionEur)+'</b><small>aportación + costes de apertura'+((!resto&&inm.capitalPropio>(r.aportacionInicial||0)+P.comisionEur)?' · le sobran '+eur(inm.capitalPropio-(r.aportacionInicial||0)-P.comisionEur):'')+'</small></div>'+
-      '<div><span>Espera hasta el crédito</span><b>'+inmuebleAnios(r.mesesAhorro)+'</b><small>'+eur(mes)+' al mes'+(hoy?' · '+(P.ahorroMes>0?eur(P.puente/r.mesesAhorro)+' de intereses + '+eur(P.ahorroMes)+' de ahorro':'solo intereses, no es ahorro'):'')+(r.mesesAhorro<=BAUSPAR_MIN_MESES?' · es el plazo mínimo antes de que el contrato se asigne (pendiente de confirmar con Badenia)':'')+'</small></div>'+
+      '<div><span>Espera hasta el crédito</span><b>'+inmuebleAnios(r.mesesAhorro)+'</b><small>'+eur(mes)+' al mes · en total, con el primer día, '+eur((r.aportacionInicial||0)+P.comisionEur+(P.puente||0)+P.ahorroMes*r.mesesAhorro)+(hoy?' · '+(P.ahorroMes>0?eur(P.puente/r.mesesAhorro)+' de intereses + '+eur(P.ahorroMes)+' de ahorro':'solo intereses, no es ahorro'):'')+(r.mesesAhorro<=BAUSPAR_MIN_MESES?' · es el plazo mínimo antes de que el contrato se asigne (pendiente de confirmar con Badenia)':'')+'</small></div>'+
       '<div><span>Después</span><b>'+eur(r.cuotaPrestamo||0)+'/mes</b><small>durante '+inmuebleAnios(r.mesesPrestamo||0)+'</small></div></div>';
   }
   var difC=r?Math.max(0,(r.cuotaAhorro||0)-(P.ahorroMes||0)):0;
