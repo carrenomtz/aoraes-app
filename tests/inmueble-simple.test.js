@@ -30,12 +30,12 @@ test('en la vista simple el gráfico empieza por el Bausparvertrag, no por el ba
 });
 test('aportar de golpe el 40 % reduce la espera y el primer día incluye la comisión del 1,6 %', ()=>{
   const c=cargar(); c.rec={inmueble:{precio:250000,capitalPropio:50000}};
-  const o=JSON.parse(vm.runInContext(`(function(){var inm=normalizeInmueble(rec),bs=inmuebleFin(inm),T=INM_TARIFA_BAUSPAR;
+  const o=JSON.parse(vm.runInContext(`(function(){var inm=normalizeInmueble(rec),bs=inmuebleFinBauspar(inm),T=INM_TARIFA_BAUSPAR;
     var t=inmuebleCasoAporte('todo',bs),n=inmuebleCasoAporte('nada',bs);
     return JSON.stringify({bs:bs,com:bs*T.comision/100,ap:t.aportacionInicial,esp:calcInmuebleOption(bs,Object.assign({},inm.a,t)).mesesAhorro,espN:calcInmuebleOption(bs,Object.assign({},inm.a,n)).mesesAhorro});})()`,c));
   assert.strictEqual(o.ap,Math.round(o.bs*0.4));
   assert.ok(o.esp<o.espN);
-  vm.runInContext('_inmAdv=false; (function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFin(inm))); inm.estrategia="a";})()',c);
+  vm.runInContext('_inmAdv=false; (function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFinBauspar(inm))); inm.estrategia="a";})()',c);
   const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
   const total=Math.round(o.ap+o.com).toLocaleString('de-DE')+' €';
   assert.ok(h.indexOf('<b>'+total+'</b>')>0, 'primer día = aportación + comisión: '+total);
@@ -50,11 +50,30 @@ test('sin fondo de ahorro: la nota avisa cuando el líquido no cubre 3 meses de 
 });
 
 test('el primer paso dice «Crédito que se pide» (no «Precio») y se avisa si el primer día no cabe en el ahorro líquido', ()=>{
-  const c=cargar(); c.rec={data:{fields:{'sit:ahorroLiquido':'150000','inc:salarioNeto_A':'4000','exp:vida':'3000'}},inmueble:{precio:200000,capitalPropio:132000,desdeCliente:{capital:132000}}};
+  const c=cargar(); c.rec={data:{fields:{'sit:ahorroLiquido':'150000','inc:salarioNeto_A':'4000','exp:vida':'3000'}},inmueble:{precio:200000,capitalPropio:132000,baseBauspar:'resto',desdeCliente:{capital:132000}}};
   vm.runInContext('_inmAdv=false; (function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFin(inm))); inm.estrategia="a";})()',c);
   const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
   assert.ok(h.indexOf('Crédito que se pide:')>0 && h.indexOf('la vivienda cuesta')>0);
   assert.ok(h.indexOf('más que el ahorro líquido del análisis')>0, 'aviso de disponibilidad');
   c.rec.data.fields['sit:ahorroLiquido']='400000';
   assert.ok(vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c).indexOf('más que el ahorro líquido')<0);
+});
+
+test('por defecto el Bausparvertrag cubre el precio entero: 40 % de 200.000 € = 80.000 € y costes del 1,6 % = 3.200 €', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,capitalPropio:132000}};
+  vm.runInContext('_inmAdv=false',c);
+  assert.strictEqual(vm.runInContext('inmuebleFinBauspar(normalizeInmueble(rec))',c),200000);
+  const h=vm.runInContext('inmuebleBlock(rec)',c);
+  assert.ok(h.indexOf('<b>80.000 €</b>')>0 && h.indexOf('<b>3.200 €</b>')>0, 'ahorro y costes sobre el precio entero');
+  assert.ok(h.indexOf('data-inm-base="resto"')>0 && h.indexOf('El precio entero')>0);
+  vm.runInContext('normalizeInmueble(rec).baseBauspar="resto"',c);
+  assert.strictEqual(vm.runInContext('inmuebleFinBauspar(normalizeInmueble(rec))',c),68000);
+});
+test('con el precio entero se avisa si el primer día supera el dinero propio, y si sobra se dice cuánto', ()=>{
+  const c=cargar(); c.rec={inmueble:{precio:200000,capitalPropio:50000}};
+  vm.runInContext('_inmAdv=false; (function(){var inm=normalizeInmueble(rec); Object.assign(inm.a,inmuebleCasoAporte("todo",inmuebleFinBauspar(inm)));})()',c);
+  assert.ok(vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c).indexOf('es más que el dinero propio indicado')>0);
+  vm.runInContext('normalizeInmueble(rec).capitalPropio=132000',c);
+  const h=vm.runInContext('inmuebleResultadoSimpleHTML(normalizeInmueble(rec))',c);
+  assert.ok(h.indexOf('es más que el dinero propio')<0 && h.indexOf('le sobran 48.800 €')>0, 'sobran 132.000 − 83.200');
 });
