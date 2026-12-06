@@ -932,12 +932,14 @@ function inmuebleRitmoHTML(inm){
     return '<button type="button" class="inm-ritmo-btn'+(act?' on':'')+'" data-inm-caso="'+c.k+'" data-inm-cardopt="'+o+'" data-inm-bsum="'+bs+'" aria-pressed="'+(act?'true':'false')+'"><b>'+c.t+'</b><span>'+eur(p.aportacionInicial)+'</span></button>';
   }).join('');
   return '<div class="inm-ritmo"><span class="inm-escenarios-tit">¿Cuánto aporta de golpe?</span>'+
-    '<p class="inm-eff-note"><span>El contrato pide ahorrar el '+String(cfg.pct>=0?cfg.pct:T.pct).replace('.',',')+' % ('+eur(tope)+'). Cuanto más pone de golpe, antes llega el crédito.</span></p>'+
+    '<div class="inm-claves inm-base"><div><span>Crédito total que se pide</span><b>'+eur(bs)+'</b><small>precio'+((inm.gastosPct>0)?' + gastos':'')+' − dinero propio</small></div>'+
+      '<div><span>Ahorro del contrato ('+String(cfg.pct>=0?cfg.pct:T.pct).replace('.',',')+' % del crédito)</span><b>'+eur(tope)+'</b><small>lo que hay que reunir en el Bauspar</small></div>'+
+      '<div><span>Costes de apertura ('+String(cfg.comision>=0?cfg.comision:T.comision).replace('.',',')+' % del crédito)</span><b>'+eur(com)+'</b><small>se pagan el primer día</small></div></div>'+
     '<div class="inm-ritmo-btns">'+botones+'</div>'+
     '<div class="inm-toprow inm-ritmo-campos">'+
       '<label class="inm-f"><span>Aporta de golpe (máx. '+eur(tope)+')</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="aportacionInicial" value="'+Math.round(cfg.aportacionInicial||0)+'" step="500" min="0"><span class="inm-suf">€</span></span></label>'+
       '<label class="inm-f"><span>Ahorra cada mes</span><span class="inm-inp-wrap"><input type="number" class="inm-inp" data-inm-opt="'+o+'" data-inm-field="pagoAhorro" value="'+Math.round(cfg.pagoAhorro||0)+'" step="10" min="0"><span class="inm-suf">€/mes</span></span></label></div>'+
-    '<p class="inm-eff-note"><span>Costes de apertura ('+String(cfg.comision>=0?cfg.comision:T.comision).replace('.',',')+' %): '+eur(com)+', se pagan el primer día además de la aportación.</span></p></div>';
+    '</div>';
 }
 function inmuebleResultadoSimpleHTML(inm){
   if(!inm.curvaModo) inm.curvaModo='bauspar';   // el gráfico empieza siempre por el Bausparvertrag sin banco
