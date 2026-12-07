@@ -193,4 +193,125 @@ test('cada destino tiene su cuenta (solo el consumo va a B), la entrada no se mo
   assert.strictEqual(JSON.stringify(e), copia); assert.deepStrictEqual(M.dcExtraordinario(e), M.dcExtraordinario(e));
 });
 
+console.log('\nLiquidez por fechas (T05, T11, T12, T13)');
+// Todas las cuentas están hechas a mano (importes ficticios). SIN_C: consumo 0 → no hay transferencia a B y no hace falta su día.
+const SIN_C = M.dcCalcular(con({ consumoNecesario: '0', consumoDiscrecional: '0' })), CALC = M.dcCalcular(FAMILIA);
+const mov = (dia, tipo, importe, extra) => Object.assign({ dia: String(dia), concepto: '', tipo, importe: String(importe), cuenta: 'A' }, extra || {});
+const liq = (e, c) => M.dcLiquidez(e, c || SIN_C);
+test('T05: saldo A 100, alquiler 800 el día 1 y sueldo 2.500 el día 5 → faltan 700 antes del cobro, aunque el mes salga positivo', () => {
+  const r = liq({ saldoA: '100', movimientos: [mov(1, 'sale', 800), mov(5, 'entra', 2500)] });
+  assert.strictEqual(r.estado, 'deficit'); assert.strictEqual(r.eventos[0].saldoA, -70000); assert.strictEqual(r.eventos[1].saldoA, 180000);
+  assert.strictEqual(r.minLibreA, -70000); assert.strictEqual(r.diaMinLibreA, 1); assert.strictEqual(r.deficitA, 70000); assert.strictEqual(r.refuerzoInicial, 70000);
+  assert.strictEqual(r.consolidadoFinal, 180000);
+});
+test('el mismo día cuentan primero los pagos y luego los cobros (criterio prudente): alquiler y sueldo el día 5 siguen dando 700 de déficit', () => {
+  const r = liq({ saldoA: '100', movimientos: [mov(5, 'entra', 2500), mov(5, 'sale', 800)] });   // escritos en el orden contrario a propósito
+  assert.strictEqual(r.deficitA, 70000); assert.strictEqual(r.eventos[0].tipo, 'sale'); assert.strictEqual(r.eventos[1].tipo, 'entra'); assert.strictEqual(r.reglaMismoDia, 'pagos, transferencias a B, cobros');
+});
+test('T12: saldo A 2.000 con provisión protegida 1.500 y suelo 300 → Libre_A = 200 y sin déficit', () => {
+  const r = liq({ saldoA: '2000', reservas: '1500', suelo: '300' });
+  assert.strictEqual(r.inicial.libreA, 20000); assert.strictEqual(r.minLibreA, 20000); assert.strictEqual(r.deficitA, 0); assert.strictEqual(r.estado, 'ok');
+});
+test('T13: si esa provisión de 1.500 ya está físicamente en otra cuenta, no se resta otra vez del saldo de A', () => {
+  const r = liq({ saldoA: '2000', reservas: '1500', suelo: '300', reservasEnOtraCuenta: true });
+  assert.strictEqual(r.inicial.libreA, 170000); assert.strictEqual(r.minLibreA, 170000);
+});
+test('pagar una factura provisionada baja saldo y reserva a la vez: no se descuenta dos veces (con la marca, Libre sigue en 200; sin ella, sale un déficit falso de 400)', () => {
+  const base = { saldoA: '2000', reservas: '1500', suelo: '300' };
+  const con2 = liq(Object.assign({ movimientos: [mov(10, 'sale', 600, { deReserva: true })] }, base));
+  assert.strictEqual(con2.eventos[0].saldoA, 140000); assert.strictEqual(con2.eventos[0].reservas, 90000); assert.strictEqual(con2.eventos[0].usoReserva, 60000); assert.strictEqual(con2.minLibreA, 20000); assert.strictEqual(con2.deficitA, 0);
+  const sin = liq(Object.assign({ movimientos: [mov(10, 'sale', 600)] }, base)); assert.strictEqual(sin.minLibreA, -40000); assert.strictEqual(sin.deficitA, 40000);
+  const mas = liq(Object.assign({ movimientos: [mov(10, 'sale', 2000, { deReserva: true })] }, base)); assert.strictEqual(mas.eventos[0].usoReserva, 150000); assert.strictEqual(mas.eventos[0].reservas, 0); assert.strictEqual(mas.deficitA, 30000);   // la reserva no baja de 0
+});
+test('si las reservas protegidas superan lo que hay en A desde el día 1, el déficit sale ya en el saldo inicial', () => {
+  const r = liq({ saldoA: '100', reservas: '1500' }); assert.strictEqual(r.minLibreA, -140000); assert.strictEqual(r.diaMinLibreA, 1); assert.strictEqual(r.deficitA, 140000);
+});
+test('T11: B con 200, transferencia de 900 el día 5 y gasto de 800 el día 10 → B termina en 300 y la transferencia no es ingreso del hogar', () => {
+  const r = liq({ saldoA: '5000', saldoB: '200', diasTransferencia: ['5'], movimientos: [mov(10, 'sale', 800, { cuenta: 'B' })] }, CALC);
+  assert.strictEqual(r.eventos[0].transferencia, true); assert.strictEqual(r.eventos[0].saldoA, 410000); assert.strictEqual(r.eventos[0].saldoB, 110000); assert.strictEqual(r.eventos[1].saldoB, 30000);
+  assert.strictEqual(r.deficitB, 0); assert.strictEqual(r.variacionHogar, -80000); assert.strictEqual(r.consolidadoFinal, 440000);   // 5.000 + 200 − 800
+  assert.strictEqual(r.consolidadoFinal, cent(5000) + cent(200) + r.variacionHogar);
+});
+test('si el gasto de B llega antes (o el mismo día) que la transferencia, B se queda en negativo y se avisa con su importe y su día', () => {
+  const antes = liq({ saldoA: '5000', saldoB: '200', diasTransferencia: ['5'], movimientos: [mov(3, 'sale', 800, { cuenta: 'B' })] }, CALC);
+  assert.strictEqual(antes.deficitB, 60000); assert.strictEqual(antes.diaMinSaldoB, 3); assert.strictEqual(antes.estado, 'deficit');
+  const mismo = liq({ saldoA: '5000', saldoB: '200', diasTransferencia: ['5'], movimientos: [mov(5, 'sale', 800, { cuenta: 'B' })] }, CALC);
+  assert.strictEqual(mismo.deficitB, 60000);   // primero el pago, luego la transferencia
+});
+test('transferencias a B: 900 en cinco fechas son cinco de 180, suman C y se cancelan al consolidar el hogar', () => {
+  const c5 = M.dcCalcular(con({ transferencias: '5' })), r = liq({ saldoA: '3000', diasTransferencia: ['1', '8', '15', '22', '29'] }, c5);
+  const t = r.eventos.filter((e) => e.transferencia); assert.strictEqual(t.length, 5); t.forEach((e) => assert.strictEqual(e.importe, 18000));
+  assert.strictEqual(t.reduce((a, e) => a + e.importe, 0), c5.C); assert.strictEqual(r.eventos[4].saldoB, 90000); assert.strictEqual(r.eventos[4].saldoA, 210000);
+  assert.strictEqual(r.consolidadoFinal, 300000); assert.strictEqual(r.variacionHogar, 0);
+});
+test('vacío no es cero: sin saldo de A, sin el día de una transferencia o con gasto en B sin saldo de B no hay comprobación', () => {
+  assert.strictEqual(liq({ saldoB: '200' }).estado, 'incomplete'); assert.deepStrictEqual(liq({ saldoB: '200' }).faltan, ['saldoA']);
+  assert.deepStrictEqual(liq({ saldoA: '100' }, CALC).faltan, ['diasTransferencia']); assert.strictEqual(liq({ saldoA: '100' }).estado, 'ok');   // con C=0 no hace falta el día
+  assert.deepStrictEqual(liq({ saldoA: '100', movimientos: [mov(2, 'sale', 50, { cuenta: 'B' })] }).faltan, ['saldoB']);
+  assert.strictEqual(liq({}).estado, 'empty'); assert.strictEqual(liq({ saldoA: '  ', movimientos: [mov('', 'sale', ''), {}] }).estado, 'empty');
+});
+test('días e importes no válidos se señalan y no se reinterpretan: día 0, 32, 1,5 o texto; saldo negativo; fila a medias', () => {
+  ['0', '32', '1,5', 'abc', '-3'].forEach((d) => { const r = liq({ saldoA: '100', movimientos: [mov(d, 'sale', 10)] }); assert.deepStrictEqual(r.invalidos, ['movimientos'], d); assert.strictEqual(r.estado, 'incomplete'); assert.strictEqual(r.eventos.length, 0); });
+  assert.deepStrictEqual(liq({ saldoA: '-5' }).invalidos, ['saldoA']);   // un descubierto no cuenta como saldo propio
+  assert.deepStrictEqual(liq({ saldoA: '100', movimientos: [mov(4, 'sale', '12x')] }).invalidos, ['movimientos']);
+  assert.deepStrictEqual(liq({ saldoA: '100', movimientos: [mov(4, 'sale', '')] }).faltan, ['movimientos']); assert.deepStrictEqual(liq({ saldoA: '100', movimientos: [mov('', 'sale', 50)] }).faltan, ['movimientos']);
+  assert.deepStrictEqual(liq({ saldoA: '100', diasTransferencia: ['40'] }, CALC).invalidos, ['diasTransferencia']);
+});
+test('sin reparto mensual completo no se simula nada: falta «calculo»', () => {
+  const c = M.dcCalcular(con({ ingreso: '' })), r = liq({ saldoA: '100', movimientos: [mov(1, 'sale', 10)] }, c);
+  assert.strictEqual(r.estado, 'incomplete'); assert.deepStrictEqual(r.faltan, ['calculo']); assert.strictEqual(r.eventos.length, 0); assert.strictEqual(M.dcLiquidez({ saldoA: '100' }, null).estado, 'incomplete');
+});
+test('invariantes en una rejilla: el hogar consolidado = saldos iniciales + cobros − pagos (las transferencias se cancelan), Libre mínimo ≤ Libre inicial y déficit = max(0, −mínimo)', () => {
+  let n = 0;
+  ['0', '500', '2500'].forEach((sa) => ['0', '1000'].forEach((rs) => ['0', '300'].forEach((su) => [false, true].forEach((ot) => ['0', '150'].forEach((sb) => {
+    const r = liq({ saldoA: sa, saldoB: sb, reservas: rs, suelo: su, reservasEnOtraCuenta: ot, diasTransferencia: ['6'], movimientos: [mov(1, 'sale', 1900), mov(5, 'entra', 4000), mov(9, 'sale', 80, { cuenta: 'B' }), mov(9, 'sale', 100, { deReserva: true }), mov(20, 'entra', 20, { cuenta: 'B' })] }, CALC);
+    assert.strictEqual(r.consolidadoFinal, cent(sa) + cent(sb) + r.variacionHogar); assert.ok(r.minLibreA <= r.inicial.libreA); assert.strictEqual(r.deficitA, Math.max(0, -r.minLibreA)); assert.strictEqual(r.deficitB, Math.max(0, -r.minSaldoB));
+    assert.strictEqual(r.eventos.length, 6); assert.strictEqual(r.estado, (r.deficitA > 0 || r.deficitB > 0) ? 'deficit' : 'ok'); n++;
+  })))));
+  assert.strictEqual(n, 3 * 2 * 2 * 2 * 2);
+});
+test('la entrada no se modifica y el resultado es determinista', () => {
+  const e = { saldoA: '100', movimientos: [mov(5, 'entra', 2500), mov(1, 'sale', 800)], diasTransferencia: [] }, copia = JSON.stringify(e);
+  assert.deepStrictEqual(liq(e), liq(e)); assert.strictEqual(JSON.stringify(e), copia);
+});
+
+console.log('\nEstado final (reparto mensual + fechas)');
+// Mes completo coherente con FAMILIA: cobro 4.000 el día 5; fijos 1.900 (día 1), deuda 200 (día 3), comisiones 10 (día 28); transferencia a B de 900 el día 6.
+const FECHAS = { saldoA: '2500', diasTransferencia: ['6'], movimientos: [mov(1, 'sale', 1900), mov(3, 'sale', 200), mov(5, 'entra', 4000), mov(28, 'sale', 10)] };
+test('mes completo y sin déficit: A nunca baja de 400 (día 3), B recibe 900 y el estado es borrador viable con las fechas comprobadas', () => {
+  const l = liq(FECHAS, CALC), f = M.dcEstadoFinal(CALC, l);
+  assert.deepStrictEqual(l.eventos.map((e) => e.saldoA), [60000, 40000, 440000, 350000, 349000]); assert.strictEqual(l.minLibreA, 40000); assert.strictEqual(l.diaMinLibreA, 3); assert.strictEqual(l.deficitA, 0);
+  assert.strictEqual(l.consolidadoFinal, 439000); assert.strictEqual(l.cobertura.completa, true); assert.strictEqual(l.verificado, true);
+  assert.strictEqual(f.estado, 'draft_feasible'); assert.strictEqual(f.timingVerified, true); assert.ok(!codigos(f).includes('MISSING_CASHFLOW_DATES_AND_BALANCES'));
+  assert.strictEqual(CALC.timingVerified, false);   // dcCalcular por sí solo nunca da por comprobadas las fechas
+});
+test('sin fechas escritas el estado sigue como antes: incompleto con MISSING_CASHFLOW_DATES_AND_BALANCES', () => {
+  const f = M.dcEstadoFinal(CALC, liq({}, CALC)); assert.strictEqual(f.estado, 'incomplete'); assert.strictEqual(f.timingVerified, false); assert.ok(codigos(f).includes('MISSING_CASHFLOW_DATES_AND_BALANCES'));
+});
+test('timing_deficit: el reparto cuadra pero faltan 2.000 el día 3, antes del cobro del día 5; es un déficit firme y se conservan todas las incidencias', () => {
+  const l = liq({ saldoA: '100', diasTransferencia: ['6'], movimientos: [mov(1, 'sale', 1900), mov(3, 'sale', 200), mov(5, 'entra', 4000), mov(28, 'sale', 10)] }, CALC), f = M.dcEstadoFinal(CALC, l);
+  assert.strictEqual(f.estado, 'timing_deficit'); const t = f.issues.find((i) => i.code === 'TIMING_DEFICIT'); assert.strictEqual(t.cuenta, 'A'); assert.strictEqual(t.importe, 200000); assert.strictEqual(t.dia, 3); assert.strictEqual(t.firme, true);   // 100 − 1.900 − 200 = −2.000
+  assert.strictEqual(f.timingVerified, true);   // las fechas están completas: el déficit es real, no un dato que falta
+});
+test('budget_deficit manda sobre timing_deficit pero no oculta el déficit por fechas', () => {
+  const c = M.dcCalcular(con({ ingreso: '3800' })), l = liq({ saldoA: '100', diasTransferencia: ['6'], movimientos: [mov(1, 'sale', 1900), mov(5, 'entra', 3800)] }, c), f = M.dcEstadoFinal(c, l);
+  assert.strictEqual(f.estado, 'budget_deficit'); assert.ok(codigos(f).includes('BUDGET_DEFICIT')); assert.ok(codigos(f).includes('TIMING_DEFICIT'));
+});
+test('cobertura incompleta: si el cobro escrito no es el ingreso de referencia o faltan pagos fijos, no es «viable» y se dice por qué', () => {
+  const sinCobro = liq({ saldoA: '2500', diasTransferencia: ['6'], movimientos: [mov(1, 'sale', 1900), mov(3, 'sale', 200), mov(28, 'sale', 10)] }, CALC);   // solo salidas
+  assert.strictEqual(sinCobro.cobertura.ingresoConFecha, 0); assert.strictEqual(sinCobro.verificado, false);
+  assert.strictEqual(sinCobro.deficitA, 51000); assert.strictEqual(sinCobro.deficitFirme, false);   // 2.500 − 1.900 − 200 − 900 − 10 = −510; sin cobro escrito ese «déficit» puede ser falso: no se da por firme
+  let f = M.dcEstadoFinal(CALC, sinCobro); assert.strictEqual(f.estado, 'incomplete'); assert.strictEqual(f.issues.find((i) => i.code === 'TIMING_DEFICIT').firme, false); assert.strictEqual(f.timingVerified, false); assert.ok(codigos(f).includes('CASHFLOW_COVERAGE_INCOMPLETE')); assert.ok(codigos(f).includes('MISSING_CASHFLOW_DATES_AND_BALANCES'));
+  const pocoPago = liq({ saldoA: '2500', diasTransferencia: ['6'], movimientos: [mov(5, 'entra', 4000), mov(1, 'sale', 1900)] }, CALC);   // faltan deuda y comisiones
+  assert.strictEqual(pocoPago.cobertura.pagosFijosConFecha, 190000); assert.strictEqual(pocoPago.cobertura.pagosFijosPlan, 211000); assert.strictEqual(M.dcEstadoFinal(CALC, pocoPago).estado, 'incomplete');
+  const otroCobro = liq({ saldoA: '2500', diasTransferencia: ['6'], movimientos: FECHAS.movimientos.concat([mov(15, 'entra', 100)]) }, CALC); assert.strictEqual(otroCobro.verificado, false);   // 4.100 ≠ 4.000
+});
+test('un pago de una provisión ya reservada no cuenta como gasto fijo ni tapa la cobertura de fijos', () => {
+  const l = liq({ saldoA: '2500', reservas: '600', diasTransferencia: ['6'], movimientos: [mov(5, 'entra', 4000), mov(1, 'sale', 1900), mov(3, 'sale', 200), mov(10, 'sale', 600, { deReserva: true })] }, CALC);
+  assert.strictEqual(l.cobertura.pagosFijosConFecha, 210000); assert.strictEqual(l.verificado, false);   // 1.900 + 200; si el pago de 600 contara como fijo serían 2.700 y se daría por completo; falta la comisión de 10 €
+});
+test('datos de fechas incompletos: el estado final es incompleto y la incidencia lleva los campos que faltan', () => {
+  const f = M.dcEstadoFinal(CALC, liq({ saldoA: '100' }, CALC)); assert.strictEqual(f.estado, 'incomplete'); const i = f.issues.find((x) => x.code === 'CASHFLOW_DATA_INCOMPLETE'); assert.deepStrictEqual(i.faltan, ['diasTransferencia']);
+});
+
 console.log('\n' + passed + ' correctas, ' + failed + ' fallidas'); process.exit(failed ? 1 : 0);

@@ -23,6 +23,13 @@ function pagina(lang) {
   const nodo = (attrs) => Object.assign({ type: 'text', getAttribute: (k) => (k in attrs ? String(attrs[k]) : null) }, attrs.__extra || {});
   return {
     applyLang: (l) => ctx.applyLang(l),
+    liqRes: () => el('liq-res').innerHTML, movs: () => el('liq-movs').innerHTML, dias: () => el('liq-dias').innerHTML,
+    liq(k, v) { const t = nodo({ 'data-l': k }); t.value = v; (listeners['form:input'] || []).forEach((f) => f({ target: t })); },
+    liqChk(k, v) { const t = nodo({ 'data-l': k }); t.type = 'checkbox'; t.checked = v; (listeners['form:change'] || []).forEach((f) => f({ target: t })); },
+    mov(i, k, v) { const t = nodo({ 'data-mi': i, 'data-mk': k }); t.value = v; (listeners['form:input'] || []).forEach((f) => f({ target: t })); },
+    movChk(i, v) { const t = nodo({ 'data-mi': i, 'data-mk': 'deReserva' }); t.type = 'checkbox'; t.checked = v; (listeners['form:change'] || []).forEach((f) => f({ target: t })); },
+    dia(i, v) { const t = nodo({ 'data-d': i }); t.value = v; (listeners['form:input'] || []).forEach((f) => f({ target: t })); },
+    click(id) { (listeners['doc:click'] || []).forEach((f) => f({ target: { id, closest: () => null } })); },
     res: () => el('res').innerHTML, form: () => el('form').innerHTML, extra: () => el('extra-res').innerHTML,
     ext(k, v) { const t = nodo({ 'data-e': k }); t.value = v; (listeners['form:input'] || []).forEach((f) => f({ target: t })); },
     campo(k, v) { const t = nodo({ 'data-f': k }); t.value = v; (listeners['form:input'] || []).forEach((f) => f({ target: t })); },
@@ -53,6 +60,8 @@ test('toda clave que el código pide con t(...) existe en el diccionario (tambi�
     .forEach((k) => { usadas.add(k); usadas.add(k + 'H'); });
   ['s1', 's2', 's3', 's4', 's5', 's6', 'transferencias', 'transferenciasH'].forEach((k) => usadas.add(k));
   ['importe', 'provisiones', 'emergencia', 'deuda', 'objetivos', 'consumo'].forEach((k) => { const e = 'e' + k.charAt(0).toUpperCase() + k.slice(1); usadas.add(e); usadas.add(e + 'H'); });   // campos del ingreso extraordinario
+  ['saldoA', 'saldoB', 'suelo', 'reservas'].forEach((k) => { const l = 'l' + k.charAt(0).toUpperCase() + k.slice(1); usadas.add(l); usadas.add(l + 'H'); });   // campos de la tarjeta 7
+  ['mCobro', 'mPago', 'lCalculo', 'lSaldoA', 'lSaldoB', 'lSuelo', 'lReservas', 'lMovs', 'lDias'].forEach((k) => usadas.add(k));
   const faltan = [...usadas].filter((k) => !(k in T.es)); assert.deepStrictEqual(faltan, []);
 });
 test('en cada idioma la página pinta sin claves a la vista, sin undefined ni NaN', () => {
@@ -172,6 +181,70 @@ test('el inicio cambia el idioma llamando a window.applyLang: la página lo expo
   assert.strictEqual(typeof p.applyLang, 'function'); p.applyLang('de');
   assert.ok(/Auf das Konsumkonto überweisen/.test(plano(p.res()))); assert.ok(/Die Aufteilung ergibt genau/.test(plano(p.extra()))); assert.ok(/900 €/.test(plano(p.res())));
   p.applyLang('fr'); assert.ok(/Transferir a la cuenta de consumo/.test(plano(p.res())), 'un idioma no previsto vuelve a español');
+});
+
+console.log('\nLiquidez por fechas (tarjeta 7)');
+// Plan sencillo para que el mes coincida con las fechas: ingreso 2.500, gasto fijo 800, sin consumo (no hay transferencia a B), sin deuda ni comisiones.
+function simple(l) { const p = pagina(l || 'es'); [['ingreso', '2500'], ['fijos', '800'], ['deuda', '0'], ['consumoNecesario', '0']].forEach(([k, v]) => p.campo(k, v)); return p; }
+function t05(p, saldo) { p.liq('saldoA', saldo); p.mov(0, 'dia', '1'); p.mov(0, 'importe', '800'); p.click('addmov'); p.mov(1, 'dia', '5'); p.mov(1, 'tipo', 'entra'); p.mov(1, 'importe', '2500'); return p; }
+test('T05 en pantalla: saldo 100, alquiler 800 el día 1 y sueldo 2.500 el día 5 → «Faltan 700 € el día 1», con el mes positivo y fechas completas', () => {
+  const p = t05(simple(), '100'), c = plano(p.liqRes()), r = plano(p.res());
+  assert.ok(/Faltan 700 € el día 1/.test(c)); assert.ok(/En la cuenta A faltan 700 € el día 1, aunque el mes en total salga positivo/.test(c)); assert.ok(/no cambia ninguna domiciliación/.test(c));
+  assert.ok(/Falta liquidez por fechas/.test(r)); assert.ok(/El reparto del mes cuadra, pero faltan 700 € el día 1 en la cuenta A/.test(r)); assert.ok(!/Borrador viable/.test(r));
+  assert.ok(/Cobros con fecha en A: 2\.500 € de 2\.500 €/.test(c)); assert.ok(/Pagos fijos con fecha en A: 800 € de 800 €/.test(c));
+  assert.ok(/Las fechas se han comprobado solo con los cobros y pagos escritos/.test(r));
+});
+test('con saldo suficiente el estado pasa a «borrador viable, pendiente de revisión» y se dice que las fechas están comprobadas solo con lo escrito', () => {
+  const p = t05(simple(), '1000'), c = plano(p.liqRes()), r = plano(p.res());
+  assert.ok(/Fechas comprobadas: sin déficit/.test(c)); assert.ok(/El mínimo libre es 200 €, el día 1/.test(c));
+  assert.ok(/Borrador viable, pendiente de revisión/.test(r)); assert.ok(/No es una garantía/.test(r)); assert.ok(!/fechas por comprobar/.test(r)); assert.ok(/solo con los cobros y pagos escritos en el punto 7/.test(r));
+});
+test('si faltan cobros por escribir, el déficit se muestra como provisional y el resultado NO pasa a «falta liquidez» ni a «viable»', () => {
+  const p = simple(); p.liq('saldoA', '100'); p.mov(0, 'dia', '1'); p.mov(0, 'importe', '800');   // solo el alquiler, sin el sueldo
+  const c = plano(p.liqRes()), r = plano(p.res());
+  assert.ok(/Faltan 700 € el día 1/.test(c)); assert.ok(/Mientras no coincidan, el resultado sigue siendo provisional/.test(c));
+  assert.ok(/Con lo escrito faltarían 700 € el día 1 en la cuenta A, pero aún faltan cobros o pagos por escribir/.test(r)); assert.ok(!/Falta liquidez por fechas/.test(r)); assert.ok(!/Borrador viable/.test(r)); assert.ok(/Sin déficit, fechas por comprobar/.test(r));
+});
+test('el mismo día los pagos van antes que los cobros en la tabla y se explica la regla', () => {
+  const p = simple(); p.liq('saldoA', '100'); p.mov(0, 'dia', '5'); p.mov(0, 'tipo', 'entra'); p.mov(0, 'importe', '2500'); p.click('addmov'); p.mov(1, 'dia', '5'); p.mov(1, 'importe', '800');
+  const c = plano(p.liqRes()), tabla = c.slice(c.indexOf('Saldo inicial')); assert.ok(tabla.indexOf('Pago') > 0 && tabla.indexOf('Pago') < tabla.indexOf('Cobro'), 'en la tabla el pago debe salir antes que el cobro'); assert.ok(/Faltan 700 € el día 5/.test(c)); assert.ok(/primero los pagos, luego las transferencias a B y al final los cobros/.test(c));
+});
+test('T12 y T13 en pantalla: Libre A = 200 con reservas protegidas en A; con la casilla de «otra cuenta», 1.700', () => {
+  const p = simple(); p.liq('saldoA', '2000'); p.liq('reservas', '1500'); p.liq('suelo', '300'); assert.ok(/El mínimo libre es 200 €/.test(plano(p.liqRes())));
+  p.liqChk('reservasEnOtraCuenta', true); assert.ok(/El mínimo libre es 1\.700 €/.test(plano(p.liqRes())));
+});
+test('un pago marcado «sale de una provisión ya reservada» no se descuenta dos veces (sin la marca sale un déficit falso)', () => {
+  const p = simple(); p.liq('saldoA', '2000'); p.liq('reservas', '1500'); p.liq('suelo', '300'); p.mov(0, 'dia', '10'); p.mov(0, 'importe', '600');
+  assert.ok(/Faltan 400 € el día 10/.test(plano(p.liqRes()))); assert.ok(/data-mk="deReserva"/.test(p.form()), 'la casilla existe en la fila de pago de la cuenta A');
+  p.movChk(0, true); const c = plano(p.liqRes()); assert.ok(!/Faltan/.test(c)); assert.ok(/El mínimo libre es 200 €/.test(c));
+});
+test('las transferencias a B se añaden solas con el día indicado: piden el día, aparecen en la tabla y su número sigue el del punto 4', () => {
+  const p = pagina('es'); [['ingreso', '4000'], ['fijos', '1900'], ['deuda', '200'], ['comisiones', '10'], ['consumoNecesario', '700'], ['consumoDiscrecional', '200']].forEach(([k, v]) => p.campo(k, v)); p.liq('saldoA', '5000');
+  let c = plano(p.liqRes()); assert.ok(/Faltan datos para comprobar las fechas: Día de cada transferencia a la cuenta B/.test(c));
+  p.dia(0, '6'); c = plano(p.liqRes()); assert.ok(/Transferencia 1 a la cuenta B −900 € 4\.100 €/.test(c)); assert.ok(/Saldo B/.test(c));
+  p.campo('transferencias', '5'); assert.strictEqual((p.dias().match(/data-d="/g) || []).length, 5);
+  [1, 2, 3, 4].forEach((i) => p.dia(i, String(8 + i * 5))); c = plano(p.liqRes()); assert.strictEqual((c.match(/Transferencia \d a la cuenta B/g) || []).length, 5);
+  p.campo('transferencias', '2'); assert.strictEqual((p.dias().match(/data-d="/g) || []).length, 2);
+});
+test('sin reparto mensual completo la tarjeta lo dice y no simula; días e importes no válidos se señalan; vacío no es cero', () => {
+  const p = pagina('es'); p.liq('saldoA', '100'); let c = plano(p.liqRes()); assert.ok(/Faltan datos de fechas/.test(c)); assert.ok(/el reparto mensual completo \(puntos 1 a 4\)/.test(c)); assert.ok(!/Saldo A/.test(c));
+  const q = simple(); q.liq('saldoA', '100'); q.mov(0, 'dia', '40'); q.mov(0, 'importe', '10'); c = plano(q.liqRes()); assert.ok(/Día o importe no válido: Cobros y pagos del mes/.test(c)); assert.ok(!/Saldo A/.test(c));
+  const z = simple(); assert.strictEqual(z.liqRes(), '');   // nada escrito: sin resultado
+});
+test('quitar y añadir movimientos conserva el resto, y el concepto escrito por el asesor se escapa', () => {
+  const p = simple(); p.liq('saldoA', '1000'); p.mov(0, 'dia', '1'); p.mov(0, 'importe', '800'); p.mov(0, 'concepto', '<img src=x onerror=alert(1)>');
+  const h = p.liqRes(); assert.ok(!/<img/i.test(h)); assert.ok(/&lt;img/.test(h));
+  p.click('addmov'); assert.strictEqual((p.movs().match(/class="mov"/g) || []).length, 2); assert.ok(!/<img/i.test(p.movs())); assert.ok(/&lt;img/.test(p.movs()), 'al repintar las filas el concepto sigue escapado'); assert.ok(/Concepto|value="800"/.test(p.movs()));
+});
+test('la tarjeta 7 y su resultado están en alemán e inglés, con los datos conservados al cambiar de idioma y sin claves a la vista', () => {
+  const p = t05(simple(), '100'); p.idioma('de'); let c = plano(p.liqRes()), r = plano(p.res());
+  assert.ok(/700 € fehlen an Tag 1/.test(c)); assert.ok(/Liquidität fehlt an einzelnen Tagen/.test(r)); assert.ok(/Die Monatsaufteilung geht auf, aber an Tag 1 fehlen 700 € auf Konto A/.test(r)); assert.ok(/Frei A/.test(c));
+  p.idioma('en'); c = plano(p.liqRes()); r = plano(p.res()); assert.ok(/700 € missing on day 1/.test(c)); assert.ok(/Liquidity is short on some days/.test(r)); assert.ok(/Free A/.test(c));
+  ['es', 'de', 'en'].forEach((l) => { p.idioma(l); const txt = plano(p.liqRes() + p.res() + p.form() + p.movs() + p.dias()); assert.ok(!/undefined|NaN|\[object/.test(txt), l); assert.ok(!/\b(?:lBOk|lBDef|lMDef|lCobIng|lHLibre|fBViable|fBTiming|fMTiming|fProv|nFechasOk|mAdd|mReserva|lDiaN)\b/.test(txt), l + ': clave sin traducir'); });
+});
+test('sin nada escrito en la tarjeta 7 todo sigue como antes: fechas por comprobar, sin cambios en el resultado mensual', () => {
+  const sin = plano(conDatos(pagina('es')).res()); assert.ok(/Sin déficit, fechas por comprobar/.test(sin)); assert.ok(/Esta versión comprueba el reparto del mes, no las fechas de cobro y pago/.test(sin));
+  assert.ok(!/Borrador viable/.test(sin));
 });
 
 console.log('\n' + passed + ' correctas, ' + failed + ' fallidas'); process.exit(failed ? 1 : 0);

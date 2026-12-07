@@ -15,7 +15,8 @@
      saldo sin asignar = I − (F + D + K + R + C + E + S + X + P)        (negativo = sobreasignación: se muestra, no se corrige)
      capacidad para asignaciones nuevas = I − F − D − K − R − C − Sexistente
    Alcance de esta versión: el reparto mensual NO comprueba todavía la liquidez por fechas (timingVerified = false) ni importa datos del análisis.
-   Aparte: dcExtraordinario() reparte un ingreso de una sola vez (T09) sin tocar nada de lo anterior. */
+   Aparte: dcExtraordinario() reparte un ingreso de una sola vez (T09) sin tocar nada de lo anterior; dcLiquidez() comprueba un mes día a día (T05, T11–T13) y dcEstadoFinal()
+   junta ambos resultados en un solo estado. */
 
 // Importe escrito a mano -> euros >= 0, o null si está vacío o no es un número válido. Mismos formatos que necesidades.js: «1.500,50» / «1500,5» / «1500.5» /
 // «1,234.56»; con un solo punto, «1.500» (grupo de tres cifras que no empieza por 0) es 1500 y «2.5» o «0.500» son decimales. «12abc», «1,2,3», «1..5» y los
@@ -148,4 +149,114 @@ function dcExtraordinario(entrada){
   };
 }
 
-if(typeof module!=='undefined'&&module.exports){ module.exports={dcNum:dcNum,dcCent:dcCent,dcRepartirEnFechas:dcRepartirEnFechas,dcProvision:dcProvision,dcCalcular:dcCalcular,dcExtraordinario:dcExtraordinario,DC_EXTRA_DESTINOS:DC_EXTRA_DESTINOS,DC_CAMPOS:DC_CAMPOS}; }
+// LIQUIDEZ POR FECHAS (un mes de 31 días a partir del saldo del día 1), casos T05, T11, T12, T13. Función aparte de dcCalcular(): recibe su resultado.
+// El reparto mensual puede cuadrar y aun así faltar dinero ANTES de cobrar: aquí se suman y restan, día a día y por cuenta, los cobros y pagos que escribe el asesor.
+//   Saldo_A(t) = saldo inicial A + cobros en A − pagos en A − transferencias a B        Libre_A(t) = Saldo_A(t) − reservas protegidas de A(t) − suelo operativo
+//   Déficit transitorio de A = max(0, −mín. Libre_A(t))   (= refuerzo inicial mínimo si lo único que se puede cambiar es aportar efectivo al principio)
+// Reglas de diseño de AORAES, visibles en pantalla (no del documento): el MISMO día cuentan primero los pagos, luego las transferencias a B y al final los cobros (criterio
+// prudente); no se cuenta ningún descubierto como saldo propio; las transferencias entre cuentas propias se cancelan al consolidar el hogar; un pago marcado como «sale de una
+// provisión ya reservada» baja el saldo y la reserva a la vez (no se descuenta dos veces); si las reservas están físicamente en otra cuenta no se restan de A.
+// Un campo obligatorio vacío NO es cero: sin saldo inicial de A, sin el día de cada transferencia o con un día no válido (entero de 1 a 31) no hay comprobación.
+function dcDia(x){ var n=dcNum(x); return (n!=null&&Math.floor(n)===n&&n>=1&&n<=31)?n:null; }
+function dcMovVacio(m){ m=m||{}; return dcVacio(m.dia)&&dcVacio(m.importe); }
+
+// entrada = {saldoA, saldoB, suelo, reservas, reservasEnOtraCuenta, movimientos:[{dia,concepto,tipo:'entra'|'sale',importe,cuenta:'A'|'B',deReserva}], diasTransferencia:[días]}
+// calculo = resultado de dcCalcular(): de ahí salen el calendario de transferencias a B y el ingreso/compromisos de referencia.
+// estado: 'empty' (nada escrito) | 'incomplete' (faltan datos o hay importes/días no válidos) | 'ok' (A mantiene suelo y reservas todos los días y B no se queda en negativo) | 'deficit'
+function dcLiquidez(entrada,calculo){
+  entrada=entrada||{};
+  var movsIn=entrada.movimientos||[], diasT=entrada.diasTransferencia||[];
+  var vacio=dcVacio(entrada.saldoA)&&dcVacio(entrada.saldoB)&&dcVacio(entrada.suelo)&&dcVacio(entrada.reservas)&&movsIn.every(dcMovVacio)&&diasT.every(dcVacio);
+  var base={estado:'empty',completo:false,verificado:false,deficitFirme:false,faltan:[],invalidos:[],eventos:[],inicial:null,minLibreA:null,diaMinLibreA:null,deficitA:0,minSaldoB:null,diaMinSaldoB:null,deficitB:0,
+    refuerzoInicial:0,consolidadoFinal:null,variacionHogar:null,cobertura:null,reglaMismoDia:'pagos, transferencias a B, cobros'};
+  if(vacio) return base;
+  var faltan=[], invalidos=[];
+  function opt(k){ if(dcVacio(entrada[k])) return 0; var c=dcCent(entrada[k]); if(c==null){ invalidos.push(k); return 0; } return c; }
+  var saldoA=0; if(dcVacio(entrada.saldoA)) faltan.push('saldoA'); else { var ca=dcCent(entrada.saldoA); if(ca==null) invalidos.push('saldoA'); else saldoA=ca; }
+  var suelo=opt('suelo'), reservas=opt('reservas'), enOtra=!!entrada.reservasEnOtraCuenta;
+  // movimientos escritos a mano (una fila sin día ni importe se ignora; a medias, no)
+  var movs=[], hayB=false, malMov=false, faltaMov=false;
+  movsIn.forEach(function(m,i){
+    m=m||{}; if(dcMovVacio(m)) return;
+    var dia=dcVacio(m.dia)?null:dcDia(m.dia), imp=dcVacio(m.importe)?null:dcCent(m.importe);
+    if(dcVacio(m.dia)||dcVacio(m.importe)) faltaMov=true;
+    if((!dcVacio(m.dia)&&dia==null)||(!dcVacio(m.importe)&&imp==null)){ malMov=true; return; }
+    if(dia==null||imp==null) return;
+    var cuenta=(m.cuenta==='B')?'B':'A', tipo=(m.tipo==='entra')?'entra':'sale';
+    if(cuenta==='B') hayB=true;
+    movs.push({dia:dia,idx:i,concepto:String(m.concepto==null?'':m.concepto),tipo:tipo,importe:imp,cuenta:cuenta,deReserva:!!m.deReserva&&tipo==='sale'&&cuenta==='A'&&!enOtra,transferencia:false});
+  });
+  if(faltaMov) faltan.push('movimientos'); if(malMov) invalidos.push('movimientos');
+  var saldoB=0; if(dcVacio(entrada.saldoB)){ if(hayB) faltan.push('saldoB'); } else { var cb=dcCent(entrada.saldoB); if(cb==null) invalidos.push('saldoB'); else saldoB=cb; }
+  // el reparto mensual tiene que estar completo: de él salen las transferencias a B
+  if(!calculo||!calculo.completo) faltan.push('calculo');
+  else {
+    var cal=calculo.calendario||[], faltaDia=false, malDia=false;
+    cal.forEach(function(imp,i){
+      if(!(imp>0)) return;
+      if(dcVacio(diasT[i])){ faltaDia=true; return; }
+      var d=dcDia(diasT[i]); if(d==null){ malDia=true; return; }
+      movs.push({dia:d,idx:1000+i,concepto:'',tipo:'sale',importe:imp,cuenta:'A',deReserva:false,transferencia:true,numero:i+1});
+    });
+    if(faltaDia) faltan.push('diasTransferencia'); if(malDia) invalidos.push('diasTransferencia');
+  }
+  var completo=faltan.length===0&&invalidos.length===0;
+  if(!completo){ base.estado='incomplete'; base.faltan=faltan; base.invalidos=invalidos; return base; }
+
+  // orden determinista: día, luego pagos (0) · transferencias a B (1) · cobros (2), luego orden de escritura
+  var grupo=function(e){ return e.transferencia?1:(e.tipo==='sale'?0:2); };
+  movs.sort(function(a,b){ return a.dia-b.dia||grupo(a)-grupo(b)||a.idx-b.idx; });
+  var sA=saldoA, sB=saldoB, res=enOtra?0:reservas, eventos=[];
+  var libre=function(){ return sA-res-suelo; };
+  var minL=libre(), diaMinL=1, minB=sB, diaMinB=1, ini={saldoA:sA,libreA:libre(),saldoB:sB,reservas:res};
+  var ingA=0, pagosFijosA=0, entradasTot=0, salidasTot=0;
+  movs.forEach(function(e){
+    var usoReserva=0;
+    if(e.transferencia){ sA-=e.importe; sB+=e.importe; }
+    else if(e.cuenta==='A'){
+      if(e.tipo==='entra'){ sA+=e.importe; ingA+=e.importe; entradasTot+=e.importe; }
+      else { sA-=e.importe; salidasTot+=e.importe; if(e.deReserva){ usoReserva=Math.min(e.importe,res); res-=usoReserva; } else pagosFijosA+=e.importe; }
+    } else {
+      if(e.tipo==='entra'){ sB+=e.importe; entradasTot+=e.importe; } else { sB-=e.importe; salidasTot+=e.importe; }
+    }
+    var l=libre();
+    if(l<minL){ minL=l; diaMinL=e.dia; }
+    if(sB<minB){ minB=sB; diaMinB=e.dia; }
+    eventos.push({dia:e.dia,concepto:e.concepto,transferencia:e.transferencia,numero:e.numero||null,tipo:e.tipo,cuenta:e.cuenta,importe:e.importe,deReserva:e.deReserva,usoReserva:usoReserva,saldoA:sA,libreA:l,saldoB:sB,reservas:res});
+  });
+  var I=calculo.valores.ingreso, fijosPlan=calculo.valores.fijos+calculo.valores.deuda+calculo.valores.comisiones;
+  var cobertura={ingresoConFecha:ingA,ingresoReferencia:I,pagosFijosConFecha:pagosFijosA,pagosFijosPlan:fijosPlan,completa:(ingA===I&&pagosFijosA>=fijosPlan)};
+  var deficitA=Math.max(0,-minL), deficitB=Math.max(0,-minB);
+  // Un déficit es FIRME si los cobros escritos suman el ingreso de referencia: faltar pagos solo lo deja corto, pero faltar cobros puede inventarlo.
+  var deficitFirme=(deficitA>0||deficitB>0)&&ingA===I;
+  return {
+    estado:(deficitA>0||deficitB>0)?'deficit':'ok', completo:true, verificado:cobertura.completa, deficitFirme:deficitFirme, faltan:[], invalidos:[], eventos:eventos, inicial:ini,
+    minLibreA:minL, diaMinLibreA:diaMinL, deficitA:deficitA, minSaldoB:minB, diaMinSaldoB:diaMinB, deficitB:deficitB, refuerzoInicial:deficitA,
+    consolidadoFinal:sA+sB, variacionHogar:entradasTot-salidasTot, cobertura:cobertura, reglaMismoDia:'pagos, transferencias a B, cobros'
+  };
+}
+
+// Une el reparto mensual (dcCalcular) con la liquidez por fechas (dcLiquidez) en UN estado, sin ocultar ninguna incidencia (estados del documento, sección 11).
+//   incomplete · budget_deficit · timing_deficit · draft_feasible   (reviewed_plan y stale necesitan guardar versiones: no están en esta versión)
+// 'draft_feasible' solo si el reparto cuadra, las fechas están completas (cobros = ingreso de referencia, pagos fijos con fecha ≥ fijos + deuda + comisiones) y no falta dinero ningún día.
+function dcEstadoFinal(calculo,liq){
+  var usada=!!liq&&liq.estado!=='empty';
+  var issues=calculo.issues.filter(function(i){ return i.code!=='MISSING_CASHFLOW_DATES_AND_BALANCES'; });
+  var verificado=!!(usada&&liq.completo&&liq.verificado);
+  if(!verificado) issues.push({code:'MISSING_CASHFLOW_DATES_AND_BALANCES',bloquea:true});
+  if(usada&&!liq.completo) issues.push({code:'CASHFLOW_DATA_INCOMPLETE',faltan:liq.faltan.slice(),invalidos:liq.invalidos.slice(),bloquea:true});
+  if(usada&&liq.completo){
+    if(liq.deficitA>0) issues.push({code:'TIMING_DEFICIT',cuenta:'A',importe:liq.deficitA,dia:liq.diaMinLibreA,firme:liq.deficitFirme,bloquea:true});
+    if(liq.deficitB>0) issues.push({code:'TIMING_DEFICIT',cuenta:'B',importe:liq.deficitB,dia:liq.diaMinSaldoB,firme:liq.deficitFirme,bloquea:true});
+    if(!liq.verificado) issues.push({code:'CASHFLOW_COVERAGE_INCOMPLETE',cobertura:liq.cobertura,bloquea:true});
+  }
+  var estado;
+  if(!calculo.completo) estado='incomplete';
+  else if(calculo.sinAsignar<0) estado='budget_deficit';
+  else if(usada&&liq.completo&&liq.deficitFirme) estado='timing_deficit';   // con cobros sin escribir el déficit puede ser falso: queda como incidencia y el estado como incompleto
+  else if(verificado) estado='draft_feasible';
+  else estado='incomplete';
+  return {estado:estado,issues:issues,timingVerified:verificado};
+}
+
+if(typeof module!=='undefined'&&module.exports){ module.exports={dcNum:dcNum,dcCent:dcCent,dcRepartirEnFechas:dcRepartirEnFechas,dcProvision:dcProvision,dcCalcular:dcCalcular,dcExtraordinario:dcExtraordinario,dcLiquidez:dcLiquidez,dcEstadoFinal:dcEstadoFinal,dcDia:dcDia,DC_EXTRA_DESTINOS:DC_EXTRA_DESTINOS,DC_CAMPOS:DC_CAMPOS}; }
