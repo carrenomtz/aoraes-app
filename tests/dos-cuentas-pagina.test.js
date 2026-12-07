@@ -190,20 +190,32 @@ function t05(p, saldo) { p.liq('saldoA', saldo); p.mov(0, 'dia', '1'); p.mov(0, 
 test('T05 en pantalla: saldo 100, alquiler 800 el día 1 y sueldo 2.500 el día 5 → «Faltan 700 € el día 1», con el mes positivo y fechas completas', () => {
   const p = t05(simple(), '100'), c = plano(p.liqRes()), r = plano(p.res());
   assert.ok(/Faltan 700 € el día 1/.test(c)); assert.ok(/En la cuenta A faltan 700 € el día 1, aunque el mes en total salga positivo/.test(c)); assert.ok(/no cambia ninguna domiciliación/.test(c));
-  assert.ok(/Falta liquidez por fechas/.test(r)); assert.ok(/El reparto del mes cuadra, pero faltan 700 € el día 1 en la cuenta A/.test(r)); assert.ok(!/Borrador viable/.test(r));
+  assert.ok(/Falta liquidez por fechas/.test(r)); assert.ok(/Por fechas faltan 700 € el día 1 en la cuenta A/.test(r)); assert.ok(/El mes cuadra: quedan 1\.700 € al mes sin asignar/.test(r)); assert.ok(!/Sin déficit/.test(r), 'con aviso de fechas no puede decir «Sin déficit»'); assert.ok(!/Borrador viable/.test(r));
   assert.ok(/Cobros con fecha en A: 2\.500 € de 2\.500 €/.test(c)); assert.ok(/Pagos fijos con fecha en A: 800 € de 800 €/.test(c));
   assert.ok(/Las fechas se han comprobado solo con los cobros y pagos escritos/.test(r));
 });
 test('con saldo suficiente el estado pasa a «borrador viable, pendiente de revisión» y se dice que las fechas están comprobadas solo con lo escrito', () => {
   const p = t05(simple(), '1000'), c = plano(p.liqRes()), r = plano(p.res());
-  assert.ok(/Fechas comprobadas: sin déficit/.test(c)); assert.ok(/El mínimo libre es 200 €, el día 1/.test(c));
+  assert.ok(/Fechas comprobadas: sin déficit/.test(c)); assert.ok(/El mínimo libre es 200 €, el día 1/.test(c)); assert.ok(/Sin déficit\. Quedan 1\.700 €/.test(r), 'sin aviso de fechas el texto no cambia');
   assert.ok(/Borrador viable, pendiente de revisión/.test(r)); assert.ok(/No es una garantía/.test(r)); assert.ok(!/fechas por comprobar/.test(r)); assert.ok(/solo con los cobros y pagos escritos en el punto 7/.test(r));
 });
 test('si faltan cobros por escribir, el déficit se muestra como provisional y el resultado NO pasa a «falta liquidez» ni a «viable»', () => {
   const p = simple(); p.liq('saldoA', '100'); p.mov(0, 'dia', '1'); p.mov(0, 'importe', '800');   // solo el alquiler, sin el sueldo
   const c = plano(p.liqRes()), r = plano(p.res());
   assert.ok(/Faltan 700 € el día 1/.test(c)); assert.ok(/Mientras no coincidan, el resultado sigue siendo provisional/.test(c));
-  assert.ok(/Con lo escrito faltarían 700 € el día 1 en la cuenta A, pero aún faltan cobros o pagos por escribir/.test(r)); assert.ok(!/Falta liquidez por fechas/.test(r)); assert.ok(!/Borrador viable/.test(r)); assert.ok(/Sin déficit, fechas por comprobar/.test(r));
+  assert.ok(/Con lo escrito faltarían 700 € el día 1 en la cuenta A, pero aún faltan cobros o pagos por escribir/.test(r)); assert.ok(!/Falta liquidez por fechas/.test(r)); assert.ok(!/Borrador viable/.test(r)); assert.ok(/El mes cuadra, fechas por comprobar/.test(r)); assert.ok(!/Sin déficit/.test(r));
+});
+test('si además el plan mensual no cuadra, ningún texto dice que el mes cuadra o sale positivo', () => {
+  const p = pagina('es'); [['ingreso', '700'], ['fijos', '800'], ['deuda', '0'], ['consumoNecesario', '0']].forEach(([k, v]) => p.campo(k, v));
+  p.liq('saldoA', '100'); p.mov(0, 'dia', '1'); p.mov(0, 'importe', '800'); p.click('addmov'); p.mov(1, 'dia', '5'); p.mov(1, 'tipo', 'entra'); p.mov(1, 'importe', '700');
+  const c = plano(p.liqRes()), r = plano(p.res());
+  assert.ok(/supera tus ingresos de referencia en 100 €/.test(r)); assert.ok(/Por fechas faltan 700 € el día 1 en la cuenta A/.test(r)); assert.ok(/En la cuenta A faltan 700 € el día 1\. Es el refuerzo/.test(c));
+  assert.ok(!/cuadra|salga positivo/.test(r + ' ' + c));
+});
+test('sin saldo inicial de B la columna «Saldo B» muestra «—», no un saldo inventado; al escribirlo, aparece la cifra', () => {
+  const p = pagina('es'); [['ingreso', '4000'], ['fijos', '1900'], ['deuda', '200'], ['comisiones', '10'], ['consumoNecesario', '700'], ['consumoDiscrecional', '200']].forEach(([k, v]) => p.campo(k, v)); p.liq('saldoA', '5000'); p.dia(0, '6');
+  let c = plano(p.liqRes()); assert.ok(/Saldo inicial 5\.000 € 5\.000 € —/.test(c), c.slice(c.indexOf('Saldo inicial'))); assert.ok(/Transferencia 1 a la cuenta B −900 € 4\.100 € 4\.100 € —/.test(c));
+  p.liq('saldoB', '200'); c = plano(p.liqRes()); assert.ok(/Saldo inicial 5\.000 € 5\.000 € 200 €/.test(c)); assert.ok(/Transferencia 1 a la cuenta B −900 € 4\.100 € 4\.100 € 1\.100 €/.test(c));
 });
 test('el mismo día los pagos van antes que los cobros en la tabla y se explica la regla', () => {
   const p = simple(); p.liq('saldoA', '100'); p.mov(0, 'dia', '5'); p.mov(0, 'tipo', 'entra'); p.mov(0, 'importe', '2500'); p.click('addmov'); p.mov(1, 'dia', '5'); p.mov(1, 'importe', '800');
@@ -238,9 +250,9 @@ test('quitar y añadir movimientos conserva el resto, y el concepto escrito por 
 });
 test('la tarjeta 7 y su resultado están en alemán e inglés, con los datos conservados al cambiar de idioma y sin claves a la vista', () => {
   const p = t05(simple(), '100'); p.idioma('de'); let c = plano(p.liqRes()), r = plano(p.res());
-  assert.ok(/700 € fehlen an Tag 1/.test(c)); assert.ok(/Liquidität fehlt an einzelnen Tagen/.test(r)); assert.ok(/Die Monatsaufteilung geht auf, aber an Tag 1 fehlen 700 € auf Konto A/.test(r)); assert.ok(/Frei A/.test(c));
-  p.idioma('en'); c = plano(p.liqRes()); r = plano(p.res()); assert.ok(/700 € missing on day 1/.test(c)); assert.ok(/Liquidity is short on some days/.test(r)); assert.ok(/Free A/.test(c));
-  ['es', 'de', 'en'].forEach((l) => { p.idioma(l); const txt = plano(p.liqRes() + p.res() + p.form() + p.movs() + p.dias()); assert.ok(!/undefined|NaN|\[object/.test(txt), l); assert.ok(!/\b(?:lBOk|lBDef|lMDef|lCobIng|lHLibre|fBViable|fBTiming|fMTiming|fProv|nFechasOk|mAdd|mReserva|lDiaN)\b/.test(txt), l + ': clave sin traducir'); });
+  assert.ok(/700 € fehlen an Tag 1/.test(c)); assert.ok(/Liquidität fehlt an einzelnen Tagen/.test(r)); assert.ok(/Nach den Terminen fehlen 700 € auf Konto A an Tag 1/.test(r)); assert.ok(/Der Monat geht auf: 1\.700 €/.test(r)); assert.ok(!/Kein Defizit/.test(r)); assert.ok(/Frei A/.test(c));
+  p.idioma('en'); c = plano(p.liqRes()); r = plano(p.res()); assert.ok(/700 € missing on day 1/.test(c)); assert.ok(/Liquidity is short on some days/.test(r)); assert.ok(/By date, 700 € is missing on day 1 in account A/.test(r)); assert.ok(!/No deficit/.test(r)); assert.ok(/Free A/.test(c));
+  ['es', 'de', 'en'].forEach((l) => { p.idioma(l); const txt = plano(p.liqRes() + p.res() + p.form() + p.movs() + p.dias()); assert.ok(!/undefined|NaN|\[object/.test(txt), l); assert.ok(!/\b(?:lBOk|lBDef|lMDef|lCobIng|lHLibre|fBViable|fBTiming|fMTiming|fProv|nFechasOk|mAdd|mReserva|lDiaN|bMes|mSobraF|lMDefNo)\b/.test(txt), l + ': clave sin traducir'); });
 });
 test('sin nada escrito en la tarjeta 7 todo sigue como antes: fechas por comprobar, sin cambios en el resultado mensual', () => {
   const sin = plano(conDatos(pagina('es')).res()); assert.ok(/Sin déficit, fechas por comprobar/.test(sin)); assert.ok(/Esta versión comprueba el reparto del mes, no las fechas de cobro y pago/.test(sin));

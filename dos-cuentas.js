@@ -230,7 +230,7 @@ function dcLiquidez(entrada,calculo){
   // Un déficit es FIRME si los cobros escritos suman el ingreso de referencia: faltar pagos solo lo deja corto, pero faltar cobros puede inventarlo.
   var deficitFirme=(deficitA>0||deficitB>0)&&ingA===I;
   return {
-    estado:(deficitA>0||deficitB>0)?'deficit':'ok', completo:true, verificado:cobertura.completa, deficitFirme:deficitFirme, faltan:[], invalidos:[], eventos:eventos, inicial:ini,
+    estado:(deficitA>0||deficitB>0)?'deficit':'ok', completo:true, verificado:cobertura.completa, saldoBConocido:!dcVacio(entrada.saldoB), deficitFirme:deficitFirme, faltan:[], invalidos:[], eventos:eventos, inicial:ini,
     minLibreA:minL, diaMinLibreA:diaMinL, deficitA:deficitA, minSaldoB:minB, diaMinSaldoB:diaMinB, deficitB:deficitB, refuerzoInicial:deficitA,
     consolidadoFinal:sA+sB, variacionHogar:entradasTot-salidasTot, cobertura:cobertura, reglaMismoDia:'pagos, transferencias a B, cobros'
   };

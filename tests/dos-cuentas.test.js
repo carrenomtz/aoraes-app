@@ -313,5 +313,10 @@ test('un pago de una provisión ya reservada no cuenta como gasto fijo ni tapa l
 test('datos de fechas incompletos: el estado final es incompleto y la incidencia lleva los campos que faltan', () => {
   const f = M.dcEstadoFinal(CALC, liq({ saldoA: '100' }, CALC)); assert.strictEqual(f.estado, 'incomplete'); const i = f.issues.find((x) => x.code === 'CASHFLOW_DATA_INCOMPLETE'); assert.deepStrictEqual(i.faltan, ['diasTransferencia']);
 });
+test('saldo inicial de B: sin escribirlo el motor lo marca como no conocido; un 0 escrito sí es un dato', () => {
+  assert.strictEqual(liq({ saldoA: '100' }).saldoBConocido, false);
+  assert.strictEqual(liq({ saldoA: '100', saldoB: '0' }).saldoBConocido, true);
+  assert.strictEqual(liq({ saldoA: '100', saldoB: '200' }).saldoBConocido, true);
+});
 
 console.log('\n' + passed + ' correctas, ' + failed + ' fallidas'); process.exit(failed ? 1 : 0);
